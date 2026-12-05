@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Denetim Kamerası</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#12202A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; -webkit-text-size-adjust: 100%; }
+img { max-width: 100%; }
+/* Layout: single-column field tool, big glove-friendly chips, a fixed capture bar at the bottom like a survey clipboard */
+:root {
+  --bg: #EDF0F2;
+  --surface: #FFFFFF;
+  --fg: #12202A;
+  --muted: #5B6C77;
+  --line: #CBD4DA;
+  --accent: #D9531A;
+  --accent-fg: #FFFFFF;
+  --chip-on-bg: #12202A;
+  --chip-on-fg: #FFFFFF;
+  --warn-bg: #FFF1E0;
+  --warn-fg: #7A3B00;
+  --ok: #1F7A4D;
+  --danger: #B3261E;
+  --shadow: 0 -6px 24px rgba(18,32,42,.12);
+  --f-display: "Roboto Condensed", "SF Pro Display", "Arial Narrow", system-ui, sans-serif;
+  --f-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  /* camera screen is always dark, in both themes */
+  --cam-bg: #000000; --cam-fg: #FFFFFF; --cam-glass: rgba(10,16,20,.62); --cam-chip: rgba(255,255,255,.14); --cam-on: #FF7A3D; --cam-on-fg: #1B0B02;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D151B; --surface: #15212A; --fg: #E5EBEE; --muted: #8EA0AB; --line: #2A3944;
+    --accent: #FF7A3D; --accent-fg: #1B0B02; --chip-on-bg: #E5EBEE; --chip-on-fg: #0D151B;
+    --warn-bg: #3A2410; --warn-fg: #FFD2A8; --ok: #5FD39A; --danger: #FF8A80;
+    --shadow: 0 -6px 24px rgba(0,0,0,.45); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D151B; --surface: #15212A; --fg: #E5EBEE; --muted: #8EA0AB; --line: #2A3944;
+  --accent: #FF7A3D; --accent-fg: #1B0B02; --chip-on-bg: #E5EBEE; --chip-on-fg: #0D151B;
+  --warn-bg: #3A2410; --warn-fg: #FFD2A8; --ok: #5FD39A; --danger: #FF8A80;
+  --shadow: 0 -6px 24px rgba(0,0,0,.45); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px calc(190px + env(safe-area-inset-bottom, 0px));
+}
+.wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 22px; }
+header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: 1.7rem; letter-spacing: .01em; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: .85rem; margin: 2px 0 0; }
+.storage { font-family: var(--f-mono); font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+section.step { display: grid; gap: 10px; min-width: 0; }
+.step-head { display: flex; align-items: baseline; gap: 10px; }
+.step-no { font-family: var(--f-mono); font-size: .75rem; color: var(--accent); font-weight: 500; letter-spacing: .08em; }
+h2 { font-family: var(--f-display); font-weight: 600; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .07em; margin: 0; flex: 1; }
+.linkbtn { background: none; border: 0; color: var(--muted); font: inherit; font-size: .82rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px; }
+.linkbtn:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, label.btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  appearance: none; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg);
+  font: 500 .95rem var(--f-body); padding: 10px 14px; border-radius: 6px; cursor: pointer; min-height: 44px;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.chip[aria-pressed="true"] { background: var(--chip-on-bg); color: var(--chip-on-fg); border-color: var(--chip-on-bg); }
+.chip .n { font-family: var(--f-mono); font-size: .75rem; opacity: .7; font-variant-numeric: tabular-nums; }
+.chip.add { border-style: dashed; color: var(--muted); }
+.chip .x { font-family: var(--f-mono); color: var(--danger); font-weight: 600; }
+.editing .chip:not(.add) { border-color: var(--danger); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row > input { flex: 1 1 200px; min-width: 0; }
+select { width: 100%; max-width: 100%; min-width: 0; }
+input[type="text"], select {
+  font: 500 1rem var(--f-body); color: var(--fg); background: var(--surface); border: 1.5px solid var(--line);
+  border-radius: 6px; padding: 10px 12px; min-height: 46px;
+}
+#shipInput { font-family: var(--f-display); font-size: 1.2rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.btn {
+  appearance: none; border: 1.5px solid var(--fg); background: transparent; color: var(--fg);
+  font: 600 .95rem var(--f-body); padding: 10px 16px; border-radius: 6px; cursor: pointer; min-height: 46px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
+}
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.danger { border-color: var(--danger); color: var(--danger); }
+.btn[disabled], label.btn.disabled { opacity: .4; cursor: not-allowed; pointer-events: none; }
+.hint { color: var(--muted); font-size: .85rem; margin: 0; }
+.banner { background: var(--warn-bg); color: var(--warn-fg); padding: 10px 12px; border-radius: 6px; font-size: .88rem; }
+
+/* Folders */
+.folders { display: grid; gap: 10px; }
+details.ship { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+details.ship > summary { list-style: none; cursor: pointer; padding: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+details.ship > summary::-webkit-details-marker { display: none; }
+.ship-name { font-family: var(--f-display); font-weight: 700; font-size: 1.15rem; letter-spacing: .04em; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.meta { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ship-body { border-top: 1px solid var(--line); padding: 6px 14px 14px; display: grid; gap: 4px; }
+.equip-row { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px dashed var(--line); min-width: 0; }
+.equip-row:last-of-type { border-bottom: 0; }
+.equip-title { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.equip-title b { font-weight: 600; }
+.path { font-family: var(--f-mono); font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
+.thumbs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.thumb { flex: 0 0 auto; width: 74px; height: 74px; border-radius: 4px; border: 1px solid var(--line); background: var(--bg) center/cover no-repeat; cursor: pointer; padding: 0; scroll-snap-align: start; }
+.more { flex: 0 0 auto; width: 74px; height: 74px; display: grid; place-items: center; font-family: var(--f-mono); font-size: .8rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 4px; background: none; cursor: pointer; }
+.ship-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 10px; }
+.empty { border: 1.5px dashed var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 6px; }
+.empty b { font-family: var(--f-display); font-size: 1.05rem; }
+
+/* Timeline / bulk */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
+.tl { display: grid; gap: 0; max-height: 240px; overflow-y: auto; }
+.tl-item { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.tl-item time { font-family: var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.tl-item span { min-width: 0; overflow-wrap: anywhere; }
+.preview { display: grid; gap: 4px; font-size: .9rem; }
+.preview div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding: 4px 0; }
+.preview div span:last-child { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+progress { width: 100%; height: 10px; accent-color: var(--accent); }
+
+/* Capture bar */
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); box-shadow: var(--shadow);
+  border-top: 1px solid var(--line);
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.bar-in { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; }
+.target { font-family: var(--f-mono); font-size: .82rem; min-width: 0; overflow-wrap: anywhere; }
+.target .label { color: var(--muted); letter-spacing: .08em; font-size: .7rem; display: block; }
+.target strong { font-family: var(--f-display); font-size: 1.05rem; font-weight: 600; letter-spacing: .02em; }
+.bar-btns { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+.bar-btns .btn { min-height: 56px; font-size: 1.05rem; }
+.status { font-size: .82rem; color: var(--ok); min-height: 1.2em; margin: 0; }
+.status.err { color: var(--danger); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Viewer */
+.viewer { position: fixed; inset: 0; z-index: 40; background: rgba(5,10,14,.86); display: grid; place-items: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.viewer-card { background: var(--surface); border-radius: 10px; width: min(640px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 12px; padding: 14px; }
+.viewer-card img { width: 100%; max-height: 52vh; object-fit: contain; background: var(--bg); border-radius: 6px; }
+.viewer-card select { width: 100%; }
+@media (prefers-reduced-motion: no-preference) { .chip, .btn { transition: background-color .12s, color .12s, border-color .12s; } }
+.offline-ok { color: var(--ok); }
+.parts { display: grid; gap: 10px; }
+.part { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+.part .row .btn { flex: 1 1 120px; }
+a.btn { text-decoration: none; }
+
+/* In-app camera */
+.cam { position: fixed; inset: 0; z-index: 50; background: var(--cam-bg); color: var(--cam-fg); overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.cam-flash.on { animation: camflash .18s ease-out; }
+@keyframes camflash { from { opacity: .7; } to { opacity: 0; } }
+.cam-top { position: absolute; left: 0; right: 0; top: 0; display: flex; gap: 8px; align-items: center;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(var(--cam-glass), transparent); }
+.cam-target { flex: 1; min-width: 0; font-family: var(--f-display); font-weight: 600; font-size: 1rem; text-shadow: 0 1px 3px #000; overflow-wrap: anywhere; }
+.cam-target small { display: block; font-family: var(--f-mono); font-weight: 400; font-size: .72rem; opacity: .8; }
+.cam-btn { appearance: none; border: 0; background: var(--cam-glass); color: var(--cam-fg); font: 600 .9rem var(--f-body); padding: 10px 14px; border-radius: 999px; min-height: 44px; cursor: pointer; }
+.cam-btn[aria-pressed="true"] { background: var(--cam-on); color: var(--cam-on-fg); }
+.cam-bottom { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 10px;
+  padding: 24px max(12px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(transparent, var(--cam-glass) 30%); }
+.cam-areas, .cam-equips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.cam-areas::-webkit-scrollbar, .cam-equips::-webkit-scrollbar { display: none; }
+.cam-chip { flex: 0 0 auto; appearance: none; border: 0; background: var(--cam-chip); color: var(--cam-fg); font: 500 .9rem var(--f-body); padding: 9px 13px; border-radius: 999px; min-height: 40px; cursor: pointer; }
+.cam-areas .cam-chip { font-size: .78rem; min-height: 34px; padding: 6px 11px; opacity: .85; }
+.cam-chip[aria-pressed="true"] { background: var(--cam-on); color: var(--cam-on-fg); opacity: 1; }
+.cam-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.cam-last { width: 54px; height: 54px; border-radius: 8px; border: 2px solid var(--cam-fg); object-fit: cover; background: var(--cam-chip); justify-self: start; }
+.shutter { width: 78px; height: 78px; border-radius: 50%; border: 5px solid var(--cam-fg); background: var(--cam-fg); background-clip: content-box; padding: 4px; cursor: pointer; }
+.shutter:active, .shutter.burst { background-color: var(--cam-on); }
+.shutter[disabled] { opacity: .35; }
+.cam-count { justify-self: end; font-family: var(--f-mono); font-size: .85rem; text-align: right; font-variant-numeric: tabular-nums; }
+.cam-count b { display: block; font-size: 1.4rem; font-family: var(--f-display); }
+.cam-msg { text-align: center; font-size: .8rem; opacity: .85; margin: 0; min-height: 1.2em; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Denetim Kamerası</h1>
+      <p class="sub">Gemi › Bölüm › Ekipman seç, çek. Fotoğraf doğru klasöre gider.</p>
+    </div>
+    <div class="storage" id="storageInfo">—</div>
+  </header>
+
+  <div class="banner" id="storeWarn" hidden></div>
+
+  <section class="step" aria-labelledby="h-ship">
+    <div class="step-head"><span class="step-no">01</span><h2 id="h-ship">Gemi</h2></div>
+    <div class="row">
+      <input type="text" id="shipInput" list="shipList" placeholder="Örn. AURETTE A" autocomplete="off" enterkeyhint="done" aria-label="Gemi adı">
+      <datalist id="shipList"></datalist>
+      <button class="btn" id="shipSet" type="button">Seç</button>
+    </div>
+    <div class="chips" id="shipChips"></div>
+  </section>
+
+  <section class="step" aria-labelledby="h-area">
+    <div class="step-head"><span class="step-no">02</span><h2 id="h-area">Bulunduğun bölüm</h2><button class="linkbtn" type="button" id="editAreas">Düzenle</button></div>
+    <div class="chips" id="areaChips"></div>
+  </section>
+
+  <section class="step" aria-labelledby="h-equip">
+    <div class="step-head"><span class="step-no">03</span><h2 id="h-equip">Ekipman</h2><button class="linkbtn" type="button" id="editEquips">Düzenle</button></div>
+    <div class="chips" id="equipChips"></div>
+    <p class="hint">Ekipmana her dokunduğunda saat kaydedilir. Telefonun kendi kamerasıyla çekip sonra “Toplu ayıkla” ile saatlere göre dağıtabilirsin.</p>
+  </section>
+
+  <section class="step" aria-labelledby="h-folders">
+    <div class="step-head"><span class="step-no">04</span><h2 id="h-folders">Klasörler</h2></div>
+    <div class="folders" id="folders"></div>
+  </section>
+
+  <section class="step" aria-labelledby="h-bulk">
+    <div class="step-head"><span class="step-no">05</span><h2 id="h-bulk">Toplu ayıkla</h2><button class="linkbtn" type="button" id="clearTl">Kaydı temizle</button></div>
+    <div class="panel">
+      <p class="hint">Denetim boyunca yaptığın seçimlerin saat kaydı. Normal kamerayla çektiğin fotoğrafları seçince her biri, çekildiği andaki ekipman klasörüne gider.</p>
+      <div class="tl" id="timeline"></div>
+      <label class="btn" id="bulkLabel">Fotoğrafları seç ve dağıt
+        <input type="file" id="bulkInput" accept="image/*" multiple class="vh">
+      </label>
+      <div id="bulkPreview" hidden class="preview"></div>
+      <div class="row" id="bulkActions" hidden>
+        <button class="btn primary" type="button" id="bulkGo">Klasörlere dağıt</button>
+        <button class="btn" type="button" id="bulkCancel">Vazgeç</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" aria-labelledby="h-set">
+    <div class="step-head"><span class="step-no">06</span><h2 id="h-set">Ayarlar</h2></div>
+    <div class="panel">
+      <label for="sizeSel" class="hint">Telefonda saklanan fotoğraf boyutu</label>
+      <select id="sizeSel">
+        <option value="small">Küçült, 2048 px (~0,5 MB)</option>
+        <option value="orig">Orijinal (çok yer kaplar)</option>
+      </select>
+      <p class="hint">Fotoğraflar bu sayfanın içinde, telefonunda tutulur. Her gemiyi bitirince ZIP olarak indir; tarayıcı verilerini silersen bu sayfadaki fotoğraflar da gider.</p>
+    </div>
+  </section>
+</div>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="target" id="target"></div>
+    <div class="bar-btns">
+      <button class="btn primary" type="button" id="camLabel">Kamerayı aç</button>
+      <input type="file" id="camInput" accept="image/*" capture="environment" class="vh" tabindex="-1" aria-hidden="true">
+      <label class="btn" id="galLabel">Galeriden
+        <input type="file" id="galInput" accept="image/*" multiple class="vh">
+      </label>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="viewer" id="viewer" hidden></div>
+
+<div class="cam" id="cam" hidden>
+  <video id="camVideo" playsinline muted autoplay></video>
+  <div class="cam-flash" id="camFlash"></div>
+  <div class="cam-top">
+    <button class="cam-btn" type="button" id="camClose">Bitir</button>
+    <div class="cam-target" id="camTarget"></div>
+    <button class="cam-btn" type="button" id="camTorch" aria-pressed="false" hidden>Işık</button>
+  </div>
+  <div class="cam-bottom">
+    <div class="cam-areas" id="camAreas"></div>
+    <div class="cam-equips" id="camEquips"></div>
+    <div class="cam-row">
+      <img class="cam-last" id="camLast" alt="Son fotoğraf" hidden>
+      <button class="shutter" type="button" id="shutter" aria-label="Fotoğraf çek"></button>
+      <div class="cam-count" id="camCount"></div>
+    </div>
+    <p class="cam-msg" id="camMsg">Dokun: tek kare · Basılı tut: seri çekim</p>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- defaults ---------- */
+const DEFAULT_AREAS = [
+  { name: 'Makine Dairesi', equips: ['Ana Makine', 'Jeneratörler', 'Kazan', 'Separatörler', 'Pompalar', 'Kompresörler', 'Eşanjörler', 'Şaft ve Pervane', 'Ana Pano', 'Sintine ve OWS', 'Yangın Pompası'] },
+  { name: 'Ana Güverte', equips: ['Irgat ve Demir', 'Bağlama Donanımı', 'Vinçler', 'Ambar Kapakları', 'Havalandırmalar', 'Hava Firarları', 'Korkuluklar', 'Güverte Kaplaması'] },
+  { name: 'Köprüüstü', equips: ['Radar', 'ECDIS ve Haritalar', 'GMDSS', 'Pusula', 'Seyir Fenerleri', 'Dümen Kontrolü'] },
+  { name: 'Dümen Dairesi', equips: ['Dümen Makinesi', 'Acil Dümen', 'Hidrolik Ünite'] },
+  { name: 'Can Kurtarma', equips: ['Filika', 'Can Salları', 'Can Simitleri', 'Daldırma Elbiseleri', 'Davitler'] },
+  { name: 'Yangın Güvenliği', equips: ['Yangın Söndürücüler', 'Yangın Hortumları', 'CO2 Sistemi', 'Yangın Damperleri', 'Dedektörler'] },
+  { name: 'Ambarlar ve Tanklar', equips: ['Ambar İçi', 'Balast Tankları', 'Yakıt Tankları', 'Kofferdamlar'] },
+  { name: 'Yaşam Mahalli', equips: ['Kamaralar', 'Mutfak', 'Revir', 'Havalandırma Sistemi'] },
+  { name: 'Dış Gövde', equips: ['Baş Bodoslama', 'İskele Borda', 'Sancak Borda', 'Kıç', 'Su Hattı', 'Draft Markaları'] }
+];
+const LS_KEY = 'denetim-kamerasi-v1';
+const UNMATCHED = 'Eşleşmeyen';
+const PART_LIMIT = 180 * 1024 * 1024;
+
+/* ---------- state ---------- */
+let state = { ship: '', area: 'Makine Dairesi', equip: '', size: 'small', ships: [], areas: DEFAULT_AREAS, timeline: [] };
+try {
+  const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+  if (s && typeof s === 'object') state = Object.assign(state, s);
+} catch (e) {}
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
+
+let photos = [];            // {id, ship, area, equip, ts, added, name, blob, thumb}
+const urlCache = new Map(); // id -> object url (thumb)
+let editAreas = false, editEquips = false, addingArea = false, addingEquip = false;
+let bulkPlan = null;
+let openShips = new Set();
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'style') el.style.cssText = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+const pad = n => String(n).padStart(2, '0');
+function fmtTime(t) { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function fmtDate(t) { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function fmtStamp(t) { const d = new Date(t); return fmtDate(t) + '_' + pad(d.getHours()) + '-' + pad(d.getMinutes()) + '-' + pad(d.getSeconds()); }
+function mb(bytes) { return (bytes / 1048576).toLocaleString('tr-TR', { maximumFractionDigits: bytes > 1e8 ? 0 : 1 }) + ' MB'; }
+function safeName(s) { return String(s).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, '-').replace(/\s+/g, ' ').trim().replace(/^[.-]+/, '') || 'adsiz'; }
+function setStatus(msg, err) { const s = $('status'); s.textContent = msg; s.classList.toggle('err', !!err); }
+function areaObj(name) { return state.areas.find(a => a.name === name); }
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+/* ---------- IndexedDB ---------- */
+let dbp = null, memOnly = false;
+function idb() {
+  if (dbp) return dbp;
+  dbp = new Promise((res, rej) => {
+    try {
+      const r = indexedDB.open('denetim-kamerasi', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('photos', { keyPath: 'id' }); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    } catch (e) { rej(e); }
+  });
+  return dbp;
+}
+function tx(mode, fn) {
+  if (memOnly) return Promise.resolve();
+  return idb().then(db => new Promise((res, rej) => {
+    const t = db.transaction('photos', mode);
+    const st = t.objectStore('photos');
+    const out = fn(st);
+    t.oncomplete = () => res(out && out.result);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error);
+  }));
+}
+async function loadAll() {
+  try {
+    photos = (await tx('readonly', st => st.getAll())) || [];
+  } catch (e) {
+    memOnly = true; photos = [];
+    const w = $('storeWarn'); w.hidden = false;
+    w.textContent = 'Bu görünümde telefon hafızası kullanılamıyor. Fotoğraflar sayfa kapanınca kaybolur; çektikten sonra hemen ZIP indir.';
+  }
+}
+async function putPhoto(p) { if (!memOnly) await tx('readwrite', st => st.put(p)); }
+async function delPhotos(ids) { if (!memOnly) await tx('readwrite', st => { ids.forEach(id => st.delete(id)); }); }
+
+async function updateStorage() {
+  const total = photos.reduce((s, p) => s + (p.blob ? p.blob.size : 0), 0);
+  let txt = photos.length.toLocaleString('tr-TR') + ' fotoğraf · ' + mb(total);
+  try {
+    const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null;
+    if (est && est.quota) txt += ' · boş ~' + mb(Math.max(0, est.quota - est.usage));
+  } catch (e) {}
+  $('storageInfo').textContent = txt;
+  if (window.__swReady) $('storageInfo').append(h('span', { class: 'offline-ok' }, ' · internetsiz hazır'));
+}
+
+/* ---------- photo time (EXIF) ---------- */
+async function exifTime(file) {
+  try {
+    const buf = await file.slice(0, 256 * 1024).arrayBuffer();
+    const v = new DataView(buf);
+    if (v.getUint16(0) !== 0xFFD8) return null;
+    let off = 2;
+    while (off + 4 < v.byteLength) {
+      const marker = v.getUint16(off); const len = v.getUint16(off + 2);
+      if (marker === 0xFFE1 && v.getUint32(off + 4) === 0x45786966) return parseTiff(v, off + 10);
+      if ((marker & 0xFF00) !== 0xFF00) break;
+      off += 2 + len;
+    }
+  } catch (e) {}
+  return null;
+}
+function parseTiff(v, start) {
+  const le = v.getUint16(start) === 0x4949;
+  const u16 = o => v.getUint16(start + o, le), u32 = o => v.getUint32(start + o, le);
+  const readStr = (o, n) => { let s = ''; for (let i = 0; i < n - 1; i++) s += String.fromCharCode(v.getUint8(start + o + i)); return s; };
+  function scan(ifd, tags) {
+    const n = u16(ifd); const found = {};
+    for (let i = 0; i < n; i++) {
+      const e = ifd + 2 + i * 12; const tag = u16(e);
+      if (tags.includes(tag)) {
+        const cnt = u32(e + 4);
+        found[tag] = tag === 0x8769 ? u32(e + 8) : readStr(cnt > 4 ? u32(e + 8) : e + 8, cnt);
+      }
+    }
+    return found;
+  }
+  const ifd0 = scan(u32(4), [0x0132, 0x8769]);
+  let dt = null;
+  if (ifd0[0x8769]) { const ex = scan(ifd0[0x8769], [0x9003, 0x9004]); dt = ex[0x9003] || ex[0x9004]; }
+  dt = dt || ifd0[0x0132];
+  const m = dt && /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(dt);
+  if (!m) return null;
+  const t = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+  return isNaN(t) ? null : t;
+}
+async function photoTime(file) { return (await exifTime(file)) || file.lastModified || Date.now(); }
+
+/* ---------- image processing ---------- */
+function canvasBlob(bmp, maxSide, q) {
+  const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * scale), hgt = Math.round(bmp.height * scale);
+  const c = document.createElement('canvas'); c.width = w; c.height = hgt;
+  c.getContext('2d').drawImage(bmp, 0, 0, w, hgt);
+  return new Promise(r => c.toBlob(b => r(b), 'image/jpeg', q));
+}
+async function prepare(file) {
+  let bmp = null;
+  try { bmp = await createImageBitmap(file); } catch (e) {}
+  if (!bmp) return { blob: file, thumb: null, ext: extOf(file.name) };
+  try {
+    const thumb = await canvasBlob(bmp, 220, 0.7);
+    if (state.size === 'orig') return { blob: file, thumb, ext: extOf(file.name) };
+    const blob = await canvasBlob(bmp, 2048, 0.86);
+    return { blob: blob || file, thumb, ext: blob ? 'jpg' : extOf(file.name) };
+  } finally { bmp.close && bmp.close(); }
+}
+function extOf(name) { const m = /\.([a-z0-9]{2,5})$/i.exec(name || ''); return m ? m[1].toLowerCase() : 'jpg'; }
+
+let persistAsked = false;
+async function addFiles(files, tagFor, label) {
+  if (!files.length) return;
+  if (!persistAsked) { persistAsked = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
+  let done = 0, failed = 0;
+  for (const f of files) {
+    try {
+      const tag = await tagFor(f);
+      const prep = await prepare(f);
+      const p = { id: newId(), ship: tag.ship, area: tag.area, equip: tag.equip, ts: tag.ts, added: Date.now(), name: f.name, ext: prep.ext, blob: prep.blob, thumb: prep.thumb };
+      await putPhoto(p);
+      photos.push(p); done++;
+      if (files.length > 1) setStatus(label + ': ' + done + ' / ' + files.length);
+    } catch (e) {
+      failed++;
+      if (e && e.name === 'QuotaExceededError') { setStatus('Telefonda yer kalmadı. Bitmiş gemileri ZIP indirip sil, sonra devam et.', true); break; }
+    }
+  }
+  openShips.add(state.ship);
+  renderAll();
+  if (!failed) setStatus(done === 1 ? 'Kaydedildi: ' + tagPath(photos[photos.length - 1]) : done + ' fotoğraf kaydedildi.');
+  else if (done) setStatus(done + ' kaydedildi, ' + failed + ' kaydedilemedi.', true);
+}
+function tagPath(p) { return p.ship + ' / ' + p.equip; }
+
+/* ---------- rendering ---------- */
+function renderShips() {
+  const dl = $('shipList'); dl.replaceChildren(...state.ships.map(s => h('option', { value: s })));
+  const box = $('shipChips');
+  box.replaceChildren(...state.ships.slice(0, 8).map(s => h('button', {
+    class: 'chip', type: 'button', 'aria-pressed': String(s === state.ship), onclick: () => selectShip(s)
+  }, s)));
+  if (document.activeElement !== $('shipInput')) $('shipInput').value = state.ship;
+}
+function countFor(fn) { let n = 0; for (const p of photos) if (p.ship === state.ship && fn(p)) n++; return n; }
+function renderAreas() {
+  const box = $('areaChips'); box.classList.toggle('editing', editAreas);
+  const kids = state.areas.map(a => {
+    const n = countFor(p => p.area === a.name);
+    return h('button', { class: 'chip', type: 'button', 'aria-pressed': String(a.name === state.area && !editAreas),
+      onclick: () => editAreas ? removeArea(a.name) : selectArea(a.name) },
+      a.name, n ? h('span', { class: 'n' }, n) : null, editAreas ? h('span', { class: 'x', 'aria-label': 'sil' }, '×') : null);
+  });
+  kids.push(addingArea ? addForm('Yeni bölüm adı', v => { if (!areaObj(v)) state.areas.push({ name: v, equips: [] }); addingArea = false; selectArea(v); }, () => { addingArea = false; renderAreas(); })
+    : h('button', { class: 'chip add', type: 'button', onclick: () => { addingArea = true; renderAreas(); } }, '+ Bölüm ekle'));
+  box.replaceChildren(...kids);
+  $('editAreas').textContent = editAreas ? 'Bitti' : 'Düzenle';
+}
+function renderEquips() {
+  const box = $('equipChips'); box.classList.toggle('editing', editEquips);
+  const a = areaObj(state.area);
+  const list = a ? a.equips : [];
+  const kids = list.map(e => {
+    const n = countFor(p => p.area === state.area && p.equip === e);
+    return h('button', { class: 'chip', type: 'button', 'aria-pressed': String(e === state.equip && !editEquips),
+      onclick: () => editEquips ? removeEquip(e) : selectEquip(e) },
+      e, n ? h('span', { class: 'n' }, n) : null, editEquips ? h('span', { class: 'x', 'aria-label': 'sil' }, '×') : null);
+  });
+  kids.push(addingEquip ? addForm('Yeni ekipman adı', v => { if (a && !a.equips.includes(v)) a.equips.push(v); addingEquip = false; selectEquip(v); }, () => { addingEquip = false; renderEquips(); })
+    : h('button', { class: 'chip add', type: 'button', onclick: () => { addingEquip = true; renderEquips(); } }, '+ Ekipman ekle'));
+  box.replaceChildren(...kids);
+  $('editEquips').textContent = editEquips ? 'Bitti' : 'Düzenle';
+}
+function addForm(ph, onOk, onCancel) {
+  const inp = h('input', { type: 'text', placeholder: ph, id: 'addInput' + ph.length, enterkeyhint: 'done', 'aria-label': ph });
+  const ok = () => { const v = inp.value.trim().replace(/\s+/g, ' '); if (v) { onOk(v); save(); } else onCancel(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') onCancel(); });
+  setTimeout(() => inp.focus(), 0);
+  return h('span', { class: 'row', style: 'flex:1 1 100%' }, inp, h('button', { class: 'btn', type: 'button', onclick: ok }, 'Ekle'), h('button', { class: 'linkbtn', type: 'button', onclick: onCancel }, 'Vazgeç'));
+}
+function renderTarget() {
+  const ready = state.ship && state.equip;
+  const t = $('target');
+  t.replaceChildren(h('span', { class: 'label' }, 'KAYIT YERİ'),
+    ready ? h('strong', null, state.ship + ' / ' + state.equip) : h('strong', null, !state.ship ? 'Önce gemiyi seç' : 'Ekipman seç'),
+    ready ? h('span', { style: 'color:var(--muted)' }, '  · ' + state.area) : null);
+  $('camLabel').classList.toggle('disabled', !ready);
+  $('galLabel').classList.toggle('disabled', !ready);
+  $('camInput').disabled = !ready; $('galInput').disabled = !ready;
+  $('camLabel').disabled = !state.ship;
+  $('camLabel').classList.toggle('disabled', !state.ship);
+  renderCam();
+}
+function thumbUrl(p) {
+  if (urlCache.has(p.id)) return urlCache.get(p.id);
+  const b = p.thumb || p.blob; if (!b) return '';
+  const u = URL.createObjectURL(b); urlCache.set(p.id, u); return u;
+}
+function renderFolders() {
+  const box = $('folders');
+  if (!photos.length) {
+    box.replaceChildren(h('div', { class: 'empty' },
+      h('b', null, 'Henüz fotoğraf yok'),
+      h('p', { class: 'hint' }, 'Gemiyi yaz, bölümü ve ekipmanı seç, alttaki turuncu düğmeyle çek. Fotoğraflar burada şöyle görünür:'),
+      h('p', { class: 'path' }, 'AURETTE A / Ana Makine / 001_Makine Dairesi_2026-12-05_10-14-22.jpg')));
+    return;
+  }
+  const byShip = new Map();
+  for (const p of photos) { if (!byShip.has(p.ship)) byShip.set(p.ship, []); byShip.get(p.ship).push(p); }
+  const ships = [...byShip.keys()].sort((a, b) => (a === state.ship ? -1 : b === state.ship ? 1 : a.localeCompare(b, 'tr')));
+  box.replaceChildren(...ships.map(ship => {
+    const list = byShip.get(ship);
+    const size = list.reduce((s, p) => s + (p.blob ? p.blob.size : 0), 0);
+    const byEq = new Map();
+    for (const p of list) { if (!byEq.has(p.equip)) byEq.set(p.equip, []); byEq.get(p.equip).push(p); }
+    const d = h('details', { class: 'ship', open: openShips.has(ship) || ship === state.ship });
+    d.addEventListener('toggle', () => { d.open ? openShips.add(ship) : openShips.delete(ship); });
+    const rows = [...byEq.keys()].sort((a, b) => a.localeCompare(b, 'tr')).map(eq => {
+      const ps = byEq.get(eq).sort((a, b) => a.ts - b.ts);
+      const areas = [...new Set(ps.map(p => p.area).filter(Boolean))].join(', ');
+      const shown = ps.slice(-10);
+      const strip = h('div', { class: 'thumbs' }, ...shown.map(p => h('button', { class: 'thumb', type: 'button', 'aria-label': 'Fotoğrafı aç', style: 'background-image:url("' + thumbUrl(p) + '")', onclick: () => openViewer(p.id) })));
+      if (ps.length > shown.length) strip.prepend(h('span', { class: 'more' }, '+' + (ps.length - shown.length)));
+      return h('div', { class: 'equip-row' },
+        h('div', { class: 'equip-title' }, h('b', null, eq), h('span', { class: 'meta' }, ps.length + ' foto'), areas ? h('span', { class: 'path' }, areas) : null),
+        strip);
+    });
+    const exportBtn = h('button', { class: 'btn primary', type: 'button', onclick: e => exportShip(ship, e.currentTarget) }, 'ZIP indir');
+    const delBtn = confirmBtn('Telefondan sil', 'Emin misin? Tekrar dokun', () => deleteShip(ship));
+    d.append(
+      h('summary', null, h('span', { class: 'ship-name' }, ship), h('span', { class: 'meta' }, list.length + ' foto · ' + byEq.size + ' klasör · ' + mb(size))),
+      h('div', { class: 'ship-body' }, ...rows, h('div', { class: 'ship-actions' }, exportBtn, delBtn)));
+    return d;
+  }));
+}
+function confirmBtn(label, confirmLabel, action) {
+  let armed = false, timer = null;
+  const b = h('button', { class: 'btn danger', type: 'button' }, label);
+  b.addEventListener('click', () => {
+    if (!armed) { armed = true; b.textContent = confirmLabel; timer = setTimeout(() => { armed = false; b.textContent = label; }, 4000); return; }
+    clearTimeout(timer); action();
+  });
+  return b;
+}
+function renderTimeline() {
+  const box = $('timeline');
+  const items = state.timeline.slice(-60).reverse();
+  if (!items.length) { box.replaceChildren(h('p', { class: 'hint' }, 'Henüz kayıt yok. Ekipman seçtikçe burada saatleriyle görünür.')); return; }
+  box.replaceChildren(...items.map(e => h('div', { class: 'tl-item' },
+    h('time', null, fmtTime(e.t)),
+    h('span', null, e.ship + ' / ' + e.equip, h('span', { class: 'path' }, '  ' + e.area + (fmtDate(e.t) !== fmtDate(Date.now()) ? ' · ' + fmtDate(e.t) : ''))))));
+}
+function renderAll() { renderShips(); renderAreas(); renderEquips(); renderTarget(); renderFolders(); renderTimeline(); updateStorage(); $('sizeSel').value = state.size; }
+
+/* ---------- actions ---------- */
+function selectShip(name) {
+  name = String(name || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr-TR');
+  if (!name) return;
+  state.ship = name;
+  state.ships = [name, ...state.ships.filter(s => s !== name)].slice(0, 30);
+  if (state.equip) logTimeline();
+  save(); renderAll();
+}
+function selectArea(name) { state.area = name; state.equip = ''; save(); renderAreas(); renderEquips(); renderTarget(); }
+function selectEquip(name) { state.equip = name; logTimeline(); save(); renderEquips(); renderTarget(); renderTimeline(); setStatus(''); }
+function logTimeline() {
+  if (!state.ship || !state.equip) return;
+  const last = state.timeline[state.timeline.length - 1];
+  if (last && last.ship === state.ship && last.area === state.area && last.equip === state.equip) return;
+  state.timeline.push({ t: Date.now(), ship: state.ship, area: state.area, equip: state.equip });
+  if (state.timeline.length > 800) state.timeline = state.timeline.slice(-800);
+}
+function removeArea(name) { state.areas = state.areas.filter(a => a.name !== name); if (state.area === name) { state.area = state.areas[0] ? state.areas[0].name : ''; state.equip = ''; } save(); renderAreas(); renderEquips(); renderTarget(); }
+function removeEquip(name) { const a = areaObj(state.area); if (a) a.equips = a.equips.filter(e => e !== name); if (state.equip === name) state.equip = ''; save(); renderEquips(); renderTarget(); }
+
+async function deleteShip(ship) {
+  const ids = photos.filter(p => p.ship === ship).map(p => p.id);
+  try { await delPhotos(ids); } catch (e) { setStatus('Silinemedi. Tekrar dene.', true); return; }
+  ids.forEach(id => { const u = urlCache.get(id); if (u) URL.revokeObjectURL(u); urlCache.delete(id); });
+  photos = photos.filter(p => p.ship !== ship);
+  renderAll(); setStatus(ship + ': ' + ids.length + ' fotoğraf telefondan silindi.');
+}
+
+/* ---------- ZIP writer (no compression, UTF-8 names) ---------- */
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function buildZip(entries, onProgress) {
+  const enc = new TextEncoder(); const body = [], central = []; let offset = 0, cdSize = 0;
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    const data = new Uint8Array(await e.blob.arrayBuffer());
+    const crc = crc32(data), size = data.length, name = enc.encode(e.path);
+    const d = new Date(e.ts);
+    const dtime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const ddate = (Math.max(0, d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dtime, true); lh.setUint16(12, ddate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    body.push(lh.buffer, name, e.blob);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dtime, true); ch.setUint16(14, ddate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(ch.buffer, name); cdSize += 46 + name.length;
+    offset += 30 + name.length + size;
+    if (onProgress) onProgress(i + 1, entries.length);
+  }
+  const eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, entries.length, true); eo.setUint16(10, entries.length, true);
+  eo.setUint32(12, cdSize, true); eo.setUint32(16, offset, true);
+  return new Blob([...body, ...central, eo.buffer], { type: 'application/zip' });
+}
+
+/* ---------- export ---------- */
+async function exportShip(ship) {
+  const list = photos.filter(p => p.ship === ship).sort((a, b) => a.equip.localeCompare(b.equip, 'tr') || a.ts - b.ts);
+  // number per equipment folder
+  const seq = new Map();
+  const entries = list.map(p => {
+    const n = (seq.get(p.equip) || 0) + 1; seq.set(p.equip, n);
+    const fname = String(n).padStart(3, '0') + '_' + safeName(p.area || 'Genel') + '_' + fmtStamp(p.ts) + '.' + (p.ext || 'jpg');
+    return { p, path: safeName(ship) + '/' + safeName(p.equip) + '/' + fname };
+  });
+  // split into parts
+  const parts = []; let cur = [], curSize = 0;
+  for (const e of entries) {
+    const s = e.p.blob ? e.p.blob.size : 0;
+    if (cur.length && curSize + s > PART_LIMIT) { parts.push(cur); cur = []; curSize = 0; }
+    cur.push(e); curSize += s;
+  }
+  if (cur.length) parts.push(cur);
+  // export sheet: each part is built on demand, then saved or shared with a tap
+  const zipUrls = [];
+  const cleanup = () => { zipUrls.forEach(u => URL.revokeObjectURL(u)); closeViewer(); };
+  const partEls = parts.map((part, i) => {
+    const fname = safeName(ship) + '_' + fmtDate(Date.now()) + (parts.length > 1 ? '_parca-' + (i + 1) + '-' + parts.length : '') + '.zip';
+    const size = part.reduce((s, e) => s + (e.p.blob ? e.p.blob.size : 0), 0);
+    const info = h('span', { class: 'meta' }, part.length + ' foto · ' + mb(size));
+    const actions = h('div', { class: 'row' });
+    const build = h('button', { class: 'btn primary', type: 'button' }, 'ZIP hazırla');
+    build.addEventListener('click', async () => {
+      build.disabled = true;
+      try {
+        const blob = await buildZip(part.map(e => ({ path: e.path, blob: e.p.blob, ts: e.p.ts })), (n, t) => { build.textContent = 'Hazırlanıyor ' + Math.round(n * 100 / t) + '%'; });
+        const url = URL.createObjectURL(blob); zipUrls.push(url);
+        const file = new File([blob], fname, { type: 'application/zip' });
+        const kids = [h('a', { class: 'btn primary', href: url, download: fname }, 'Telefona kaydet')];
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          kids.push(h('button', { class: 'btn', type: 'button', onclick: async () => {
+            try { await navigator.share({ files: [file], title: fname }); } catch (err) { if (err && err.name !== 'AbortError') setStatus('Paylaşılamadı.', true); }
+          } }, 'Paylaş'));
+        }
+        actions.replaceChildren(...kids);
+      } catch (err) {
+        build.disabled = false; build.textContent = 'Tekrar dene';
+        setStatus('ZIP hazırlanamadı. Telefonda bellek yetmemiş olabilir; diğer uygulamaları kapatıp tekrar dene.', true);
+      }
+    });
+    actions.append(build);
+    return h('div', { class: 'part' }, h('b', null, fname), info, actions);
+  });
+  const card = h('div', { class: 'viewer-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'ZIP indir' },
+    h('b', { style: 'font-family:var(--f-display);font-size:1.15rem' }, ship),
+    h('p', { class: 'hint' }, parts.length > 1 ? 'Fotoğraflar ' + parts.length + ' parçaya bölündü. Her parçayı sırayla hazırla ve kaydet.' : 'ZIP\'i hazırla, sonra telefona kaydet ya da paylaş (WhatsApp, Drive, e-posta).'),
+    h('div', { class: 'parts' }, ...partEls),
+    h('button', { class: 'btn', type: 'button', onclick: cleanup }, 'Kapat'));
+  const v = $('viewer'); v.replaceChildren(card); v.hidden = false;
+}
+
+/* ---------- viewer ---------- */
+let viewerUrl = null;
+function closeViewer() { $('viewer').hidden = true; $('viewer').replaceChildren(); if (viewerUrl) { URL.revokeObjectURL(viewerUrl); viewerUrl = null; } }
+function openViewer(id) {
+  const p = photos.find(x => x.id === id); if (!p) return;
+  if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+  viewerUrl = URL.createObjectURL(p.blob);
+  const sel = h('select', { id: 'moveSel', 'aria-label': 'Taşınacak ekipman' });
+  for (const a of state.areas) {
+    const g = h('optgroup', { label: a.name });
+    for (const e of a.equips) g.append(h('option', { value: a.name + '\u0001' + e, selected: a.name === p.area && e === p.equip }, e));
+    sel.append(g);
+  }
+  if (p.equip === UNMATCHED || !state.areas.some(a => a.name === p.area && a.equips.includes(p.equip))) {
+    sel.prepend(h('option', { value: (p.area || '') + '\u0001' + p.equip, selected: true }, p.equip + ' (şu anki)'));
+  }
+  const move = async () => {
+    const [area, equip] = sel.value.split('\u0001');
+    if (area === p.area && equip === p.equip) { closeViewer(); return; }
+    p.area = area; p.equip = equip;
+    try { await putPhoto(p); } catch (e) { setStatus('Taşınamadı.', true); return; }
+    closeViewer(); renderAll(); setStatus('Taşındı: ' + tagPath(p));
+  };
+  const del = confirmBtn('Sil', 'Silinsin mi? Tekrar dokun', async () => {
+    try { await delPhotos([p.id]); } catch (e) { setStatus('Silinemedi.', true); return; }
+    photos = photos.filter(x => x.id !== p.id); const u = urlCache.get(p.id); if (u) URL.revokeObjectURL(u); urlCache.delete(p.id);
+    closeViewer(); renderAll(); setStatus('Fotoğraf silindi.');
+  });
+  const card = h('div', { class: 'viewer-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Fotoğraf' },
+    h('img', { src: viewerUrl, alt: p.equip }),
+    h('div', { class: 'path' }, p.ship + ' / ' + p.equip + ' · ' + (p.area || '-') + ' · ' + fmtDate(p.ts) + ' ' + fmtTime(p.ts)),
+    h('label', { class: 'hint', for: 'moveSel' }, 'Yanlış klasördeyse başka ekipmana taşı'),
+    sel,
+    h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: move }, 'Kaydet'), del, h('button', { class: 'btn', type: 'button', onclick: closeViewer }, 'Kapat')));
+  const v = $('viewer'); v.replaceChildren(card); v.hidden = false;
+}
+$('viewer').addEventListener('click', e => { if (e.target === $('viewer')) closeViewer(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer').hidden) closeViewer(); });
+
+/* ---------- bulk distribute ---------- */
+function matchEntry(t) {
+  const tl = state.timeline; let best = null;
+  for (const e of tl) { if (e.t <= t) { if (!best || e.t > best.t) best = e; } }
+  if (best && t - best.t > 12 * 3600 * 1000) return null;
+  return best;
+}
+async function analyzeBulk(files) {
+  if (!state.timeline.length) { setStatus('Saat kaydı boş. Önce denetim sırasında ekipmanlara dokunarak kayıt oluştur.', true); return; }
+  setStatus('Fotoğraf saatleri okunuyor…');
+  const items = [];
+  for (const f of files) { const t = await photoTime(f); items.push({ f, t, e: matchEntry(t) }); }
+  const fallbackShip = state.timeline[state.timeline.length - 1].ship;
+  const groups = new Map();
+  for (const it of items) {
+    const key = it.e ? it.e.ship + ' / ' + it.e.equip : (fallbackShip + ' / ' + UNMATCHED);
+    groups.set(key, (groups.get(key) || 0) + 1);
+  }
+  bulkPlan = { items, fallbackShip };
+  const pv = $('bulkPreview');
+  pv.replaceChildren(h('p', { class: 'hint' }, files.length + ' fotoğraf şu klasörlere gidecek:'),
+    ...[...groups.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr')).map(([k, n]) => h('div', null, h('span', null, k), h('span', null, n))));
+  pv.hidden = false; $('bulkActions').hidden = false; setStatus('');
+}
+$('bulkInput').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) analyzeBulk(fs); });
+$('bulkCancel').addEventListener('click', () => { bulkPlan = null; $('bulkPreview').hidden = true; $('bulkActions').hidden = true; });
+$('bulkGo').addEventListener('click', async () => {
+  if (!bulkPlan) return;
+  const plan = bulkPlan; bulkPlan = null;
+  $('bulkPreview').hidden = true; $('bulkActions').hidden = true;
+  const map = new Map(plan.items.map(it => [it.f, it]));
+  await addFiles(plan.items.map(it => it.f), async f => {
+    const it = map.get(f);
+    return it.e ? { ship: it.e.ship, area: it.e.area, equip: it.e.equip, ts: it.t } : { ship: plan.fallbackShip, area: '', equip: UNMATCHED, ts: it.t };
+  }, 'Dağıtılıyor');
+});
+$('clearTl').addEventListener('click', () => {
+  const b = $('clearTl');
+  if (b.dataset.armed) { state.timeline = []; save(); renderTimeline(); b.textContent = 'Kaydı temizle'; delete b.dataset.armed; return; }
+  b.dataset.armed = '1'; b.textContent = 'Emin misin? Tekrar dokun';
+  setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'Kaydı temizle'; } }, 4000);
+});
+
+/* ---------- wiring ---------- */
+$('shipSet').addEventListener('click', () => selectShip($('shipInput').value));
+$('shipInput').addEventListener('keydown', e => { if (e.key === 'Enter') { selectShip(e.target.value); e.target.blur(); } });
+$('shipInput').addEventListener('change', e => { if (e.target.value.trim()) selectShip(e.target.value); });
+$('editAreas').addEventListener('click', () => { editAreas = !editAreas; renderAreas(); });
+$('editEquips').addEventListener('click', () => { editEquips = !editEquips; renderEquips(); });
+$('sizeSel').addEventListener('change', e => { state.size = e.target.value; save(); });
+const cur = () => ({ ship: state.ship, area: state.area, equip: state.equip });
+$('camInput').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs, async () => Object.assign(cur(), { ts: Date.now() }), 'Kaydediliyor'); });
+$('galInput').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; const c = cur(); addFiles(fs, async f => Object.assign({}, c, { ts: await photoTime(f) }), 'Ekleniyor'); });
+
+/* ---------- in-app camera: no confirm screens, instant save, burst ---------- */
+let camStream = null, camTrack = null, wakeLock = null, camShots = 0, torchOn = false;
+let saveChain = Promise.resolve(), pending = 0;
+const camOpen = () => !$('cam').hidden;
+
+function renderCam() {
+  if (!camOpen()) return;
+  $('camTarget').replaceChildren(document.createTextNode(state.ship + ' / ' + (state.equip || 'Ekipman seç')), h('small', null, state.area));
+  $('camAreas').replaceChildren(...state.areas.map(a => h('button', { class: 'cam-chip', type: 'button', 'aria-pressed': String(a.name === state.area), onclick: () => selectArea(a.name) }, a.name)));
+  const a = areaObj(state.area);
+  $('camEquips').replaceChildren(...(a ? a.equips : []).map(e => {
+    const n = countFor(p => p.area === state.area && p.equip === e);
+    return h('button', { class: 'cam-chip', type: 'button', 'aria-pressed': String(e === state.equip), onclick: () => selectEquip(e) }, e + (n ? '  ' + n : ''));
+  }));
+  const sel = $('camEquips').querySelector('[aria-pressed="true"]');
+  if (sel) sel.scrollIntoView({ inline: 'center', block: 'nearest' });
+  $('shutter').disabled = !state.equip;
+  const here = state.equip ? countFor(p => p.area === state.area && p.equip === state.equip) : 0;
+  $('camCount').replaceChildren(h('b', null, String(here)), 'bu klasörde');
+}
+function camMsg(t) { $('camMsg').textContent = t; }
+
+async function startStream() {
+  camStream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: 'environment' }, width: { ideal: 4096 }, height: { ideal: 3072 } }, audio: false
+  });
+  camTrack = camStream.getVideoTracks()[0];
+  const v = $('camVideo'); v.srcObject = camStream;
+  try { await v.play(); } catch (e) {}
+  torchOn = false; $('camTorch').setAttribute('aria-pressed', 'false');
+  let caps = {}; try { caps = camTrack.getCapabilities ? camTrack.getCapabilities() : {}; } catch (e) {}
+  $('camTorch').hidden = !caps.torch;
+  try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+function stopStream() {
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null; camTrack = null;
+  if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+}
+async function openCamera() {
+  if (!state.ship) { setStatus('Önce gemiyi seç.', true); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('camInput').click(); return; }
+  $('cam').hidden = false; camShots = 0; renderCam(); camMsg('Kamera açılıyor…');
+  try {
+    await startStream();
+    camMsg('Dokun: tek kare · Basılı tut: seri çekim');
+    if (!persistAsked) { persistAsked = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
+  } catch (e) {
+    camMsg('Kamera açılamadı. Tarayıcı ayarlarından bu siteye kamera izni ver.');
+  }
+}
+async function closeCamera() {
+  stopStream(); $('cam').hidden = true;
+  await saveChain;
+  renderAll();
+  if (camShots) setStatus(camShots + ' fotoğraf kaydedildi.');
+}
+
+function shoot() {
+  const v = $('camVideo');
+  if (!state.equip || !camStream || !v.videoWidth) return;
+  const tag = { ship: state.ship, area: state.area, equip: state.equip, ts: Date.now() };
+  const vw = v.videoWidth, vh = v.videoHeight;
+  const scale = state.size === 'orig' ? 1 : Math.min(1, 2048 / Math.max(vw, vh));
+  const c = document.createElement('canvas'); c.width = Math.round(vw * scale); c.height = Math.round(vh * scale);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); // frame is frozen here, encoding happens in the queue
+  const f = $('camFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+  camShots++; pending++;
+  saveChain = saveChain.then(async () => {
+    try {
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+      const t = document.createElement('canvas'); const ts = 220 / Math.max(c.width, c.height);
+      t.width = Math.round(c.width * ts); t.height = Math.round(c.height * ts);
+      t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+      const thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', 0.7));
+      c.width = c.height = 0;
+      const p = Object.assign({ id: newId(), added: Date.now(), name: 'kamera.jpg', ext: 'jpg', blob, thumb }, tag);
+      await putPhoto(p); photos.push(p);
+      const last = $('camLast'); const old = last.dataset.url;
+      const u = URL.createObjectURL(thumb); last.src = u; last.dataset.url = u; last.hidden = false;
+      if (old) URL.revokeObjectURL(old);
+    } catch (e) {
+      camMsg(e && e.name === 'QuotaExceededError' ? 'Telefonda yer kalmadı. Gemiyi ZIP indirip sil.' : 'Bir fotoğraf kaydedilemedi.');
+    } finally { pending--; renderCam(); }
+  });
+}
+
+let burstTimer = null, burstStart = null;
+function burstStop() { clearTimeout(burstStart); clearInterval(burstTimer); burstStart = burstTimer = null; $('shutter').classList.remove('burst'); }
+$('shutter').addEventListener('pointerdown', e => {
+  e.preventDefault(); shoot();
+  burstStart = setTimeout(() => { $('shutter').classList.add('burst'); burstTimer = setInterval(() => { if (pending < 6) shoot(); }, 330); }, 450);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('shutter').addEventListener(ev, burstStop));
+$('shutter').addEventListener('contextmenu', e => e.preventDefault());
+$('shutter').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); shoot(); } });
+$('camClose').addEventListener('click', closeCamera);
+$('camTorch').addEventListener('click', async () => {
+  if (!camTrack) return;
+  try { await camTrack.applyConstraints({ advanced: [{ torch: !torchOn }] }); torchOn = !torchOn; $('camTorch').setAttribute('aria-pressed', String(torchOn)); } catch (e) {}
+});
+$('camLabel').addEventListener('click', openCamera);
+document.addEventListener('visibilitychange', async () => {
+  if (!camOpen()) return;
+  if (document.hidden) { burstStop(); stopStream(); }
+  else { try { await startStream(); } catch (e) { camMsg('Kamera yeniden açılamadı. Bitir\'e basıp tekrar aç.'); } }
+});
+
+/* ---------- offline install ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const mark = () => { window.__swReady = true; updateStorage(); };
+    if (navigator.serviceWorker.controller) mark();
+    navigator.serviceWorker.ready.then(mark);
+    if (navigator.onLine) reg.update().catch(() => {});
+  }).catch(() => {});
+}
+
+renderAll();
+loadAll().then(renderAll);
+})();
+</script>
+</body>
+</html>
