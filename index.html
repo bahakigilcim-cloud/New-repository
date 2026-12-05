@@ -29,6 +29,8 @@ img { max-width: 100%; }
   --warn-fg: #7A3B00;
   --ok: #1F7A4D;
   --danger: #B3261E;
+  --amber: #A86200;
+  --on-st: #FFFFFF;
   --shadow: 0 -6px 24px rgba(18,32,42,.12);
   --f-display: "Roboto Condensed", "SF Pro Display", "Arial Narrow", system-ui, sans-serif;
   --f-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -40,14 +42,14 @@ img { max-width: 100%; }
   :root:not([data-theme="light"]) {
     --bg: #0D151B; --surface: #15212A; --fg: #E5EBEE; --muted: #8EA0AB; --line: #2A3944;
     --accent: #FF7A3D; --accent-fg: #1B0B02; --chip-on-bg: #E5EBEE; --chip-on-fg: #0D151B;
-    --warn-bg: #3A2410; --warn-fg: #FFD2A8; --ok: #5FD39A; --danger: #FF8A80;
+    --warn-bg: #3A2410; --warn-fg: #FFD2A8; --ok: #5FD39A; --danger: #FF8A80; --amber: #FFB74D; --on-st: #0D151B;
     --shadow: 0 -6px 24px rgba(0,0,0,.45); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0D151B; --surface: #15212A; --fg: #E5EBEE; --muted: #8EA0AB; --line: #2A3944;
   --accent: #FF7A3D; --accent-fg: #1B0B02; --chip-on-bg: #E5EBEE; --chip-on-fg: #0D151B;
-  --warn-bg: #3A2410; --warn-fg: #FFD2A8; --ok: #5FD39A; --danger: #FF8A80;
+  --warn-bg: #3A2410; --warn-fg: #FFD2A8; --ok: #5FD39A; --danger: #FF8A80; --amber: #FFB74D; --on-st: #0D151B;
   --shadow: 0 -6px 24px rgba(0,0,0,.45); color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -147,7 +149,7 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Viewer */
-.viewer { position: fixed; inset: 0; z-index: 40; background: rgba(5,10,14,.86); display: grid; place-items: center;
+.viewer { position: fixed; inset: 0; z-index: 60; background: rgba(5,10,14,.86); display: grid; place-items: center;
   padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .viewer-card { background: var(--surface); border-radius: 10px; width: min(640px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 12px; padding: 14px; }
 .viewer-card img { width: 100%; max-height: 52vh; object-fit: contain; background: var(--bg); border-radius: 6px; }
@@ -188,6 +190,43 @@ a.btn { text-decoration: none; }
 .cam-count { justify-self: end; font-family: var(--f-mono); font-size: .85rem; text-align: right; font-variant-numeric: tabular-nums; }
 .cam-count b { display: block; font-size: 1.4rem; font-family: var(--f-display); }
 .cam-msg { text-align: center; font-size: .8rem; opacity: .85; margin: 0; min-height: 1.2em; }
+.cam-last { cursor: pointer; }
+
+/* Status, notes, missing list */
+.thumb { position: relative; }
+.thumb[data-st="ok"] { box-shadow: inset 0 -5px 0 var(--ok); }
+.thumb[data-st="takip"] { box-shadow: inset 0 -5px 0 var(--amber); }
+.thumb[data-st="kusur"] { box-shadow: inset 0 -5px 0 var(--danger); border-color: var(--danger); }
+.thumb.has-note::after { content: "✎"; position: absolute; top: 3px; right: 3px; background: var(--surface); color: var(--fg); font-size: 11px; line-height: 1; border-radius: 3px; padding: 2px 3px; }
+.st-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.st-row .chip { justify-content: center; }
+.chip.st-ok[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: var(--on-st); }
+.chip.st-takip[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: var(--on-st); }
+.chip.st-kusur[aria-pressed="true"] { background: var(--danger); border-color: var(--danger); color: var(--on-st); }
+.badge { font-family: var(--f-mono); font-size: .72rem; font-weight: 600; padding: 1px 6px; border-radius: 3px; }
+.badge.kusur { color: var(--danger); border: 1px solid var(--danger); }
+.badge.takip { color: var(--amber); border: 1px solid var(--amber); }
+textarea { font: 500 1rem var(--f-body); color: var(--fg); background: var(--surface); border: 1.5px solid var(--line); border-radius: 6px; padding: 10px 12px; width: 100%; min-height: 84px; resize: vertical; }
+textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+details.miss { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+details.miss > summary { cursor: pointer; font-size: .9rem; font-weight: 600; color: var(--amber); }
+.miss-grp { display: grid; gap: 6px; padding-top: 10px; }
+.miss-grp b { font-size: .82rem; color: var(--muted); font-weight: 600; }
+.chip.mini { min-height: 36px; padding: 6px 10px; font-size: .85rem; }
+.chip.na, .chip.na[aria-pressed="true"] { text-decoration: line-through; opacity: .55; border-style: dashed; background: var(--surface); color: var(--fg); border-color: var(--line); }
+details.ship > summary .ship-name { flex: 1 1 100%; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); flex: 0 0 auto; }
+
+/* Annotator */
+.ann { position: fixed; inset: 0; z-index: 70; background: #000; color: #fff; display: grid; grid-template-rows: 1fr auto; }
+.ann-stage { display: grid; place-items: center; overflow: hidden; min-height: 0; }
+.ann canvas { touch-action: none; display: block; }
+.ann-bar { display: grid; gap: 8px; padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: #0A1014; }
+.ann-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.ann .cam-chip { min-height: 44px; }
+.ann .swatch { width: 44px; padding: 0; border: 3px solid transparent; }
+.ann .swatch[aria-pressed="true"] { border-color: #fff; }
 </style>
 </head>
 <body>
@@ -226,6 +265,7 @@ a.btn { text-decoration: none; }
 
   <section class="step" aria-labelledby="h-folders">
     <div class="step-head"><span class="step-no">04</span><h2 id="h-folders">Klasörler</h2></div>
+    <p class="hint">Fotoğrafa dokun: not yaz, durum seç (Uygun / Takip / Kusur), üzerine çiz. ZIP'in içinde hazır rapor ve Excel listesi de olur.</p>
     <div class="folders" id="folders"></div>
   </section>
 
@@ -253,6 +293,7 @@ a.btn { text-decoration: none; }
         <option value="small">Küçült, 2048 px (~0,5 MB)</option>
         <option value="orig">Orijinal (çok yer kaplar)</option>
       </select>
+      <label class="check"><input type="checkbox" id="stampChk"> <span>Fotoğrafın köşesine gemi, ekipman ve tarih-saat damgası bas<br><span class="hint">Damga çekim anında basılır. Fotoğrafı sonradan başka klasöre taşırsan damga değişmez.</span></span></label>
       <p class="hint">Fotoğraflar bu sayfanın içinde, telefonunda tutulur. Her gemiyi bitirince ZIP olarak indir; tarayıcı verilerini silersen bu sayfadaki fotoğraflar da gider.</p>
     </div>
   </section>
@@ -280,6 +321,7 @@ a.btn { text-decoration: none; }
   <div class="cam-top">
     <button class="cam-btn" type="button" id="camClose">Bitir</button>
     <div class="cam-target" id="camTarget"></div>
+    <button class="cam-btn" type="button" id="camNote" hidden>Not / Durum</button>
     <button class="cam-btn" type="button" id="camTorch" aria-pressed="false" hidden>Işık</button>
   </div>
   <div class="cam-bottom">
@@ -315,7 +357,8 @@ const UNMATCHED = 'Eşleşmeyen';
 const PART_LIMIT = 180 * 1024 * 1024;
 
 /* ---------- state ---------- */
-let state = { ship: '', area: 'Makine Dairesi', equip: '', size: 'small', ships: [], areas: DEFAULT_AREAS, timeline: [] };
+const ST = { ok: { l: 'Uygun', f: 'UYGUN' }, takip: { l: 'Takip', f: 'TAKIP' }, kusur: { l: 'Kusur', f: 'KUSUR' } };
+let state = { ship: '', area: 'Makine Dairesi', equip: '', size: 'small', stamp: false, na: {}, ships: [], areas: DEFAULT_AREAS, timeline: [] };
 try {
   const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
   if (s && typeof s === 'object') state = Object.assign(state, s);
@@ -351,6 +394,10 @@ function safeName(s) { return String(s).normalize('NFC').replace(/[^\p{L}\p{N} .
 function setStatus(msg, err) { const s = $('status'); s.textContent = msg; s.classList.toggle('err', !!err); }
 function areaObj(name) { return state.areas.find(a => a.name === name); }
 function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function dropUrl(id) { const u = urlCache.get(id); if (u) URL.revokeObjectURL(u); urlCache.delete(id); }
+if (!state.na || typeof state.na !== 'object') state.na = {};
+if (typeof state.stamp !== 'boolean') state.stamp = false;
 
 /* ---------- IndexedDB ---------- */
 let dbp = null, memOnly = false;
@@ -443,21 +490,39 @@ function parseTiff(v, start) {
 async function photoTime(file) { return (await exifTime(file)) || file.lastModified || Date.now(); }
 
 /* ---------- image processing ---------- */
-function canvasBlob(bmp, maxSide, q) {
+function drawStamp(ctx, w, hgt, tag) {
+  if (!tag || !tag.equip || tag.equip === UNMATCHED) return;
+  const fs = Math.max(14, Math.round(Math.max(w, hgt) / 60)), m = Math.round(fs * 0.5);
+  const txt = tag.ship + ' · ' + (tag.area ? tag.area + ' › ' : '') + tag.equip + ' · ' + fmtDate(tag.ts) + ' ' + fmtTime(tag.ts);
+  ctx.save();
+  ctx.font = '600 ' + fs + 'px system-ui, -apple-system, Roboto, sans-serif';
+  const tw = Math.min(ctx.measureText(txt).width, w - m * 4);
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(m, hgt - fs - m * 3, tw + m * 2, fs + m * 2);
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(txt, m * 2, hgt - m * 2 - fs / 2, w - m * 4);
+  ctx.restore();
+}
+function canvasBlob(bmp, maxSide, q, stampTag) {
   const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
   const w = Math.round(bmp.width * scale), hgt = Math.round(bmp.height * scale);
   const c = document.createElement('canvas'); c.width = w; c.height = hgt;
-  c.getContext('2d').drawImage(bmp, 0, 0, w, hgt);
+  const ctx = c.getContext('2d'); ctx.drawImage(bmp, 0, 0, w, hgt);
+  if (stampTag) drawStamp(ctx, w, hgt, stampTag);
   return new Promise(r => c.toBlob(b => r(b), 'image/jpeg', q));
 }
-async function prepare(file) {
+async function makeThumb(blob) {
+  let bmp = null;
+  try { bmp = await createImageBitmap(blob); return await canvasBlob(bmp, 220, 0.7); } catch (e) { return null; }
+  finally { if (bmp && bmp.close) bmp.close(); }
+}
+async function prepare(file, tag) {
   let bmp = null;
   try { bmp = await createImageBitmap(file); } catch (e) {}
   if (!bmp) return { blob: file, thumb: null, ext: extOf(file.name) };
   try {
     const thumb = await canvasBlob(bmp, 220, 0.7);
-    if (state.size === 'orig') return { blob: file, thumb, ext: extOf(file.name) };
-    const blob = await canvasBlob(bmp, 2048, 0.86);
+    const orig = state.size === 'orig';
+    if (orig && !state.stamp) return { blob: file, thumb, ext: extOf(file.name) };
+    const blob = await canvasBlob(bmp, orig ? Infinity : 2048, orig ? 0.92 : 0.86, state.stamp ? tag : null);
     return { blob: blob || file, thumb, ext: blob ? 'jpg' : extOf(file.name) };
   } finally { bmp.close && bmp.close(); }
 }
@@ -471,7 +536,7 @@ async function addFiles(files, tagFor, label) {
   for (const f of files) {
     try {
       const tag = await tagFor(f);
-      const prep = await prepare(f);
+      const prep = await prepare(f, tag);
       const p = { id: newId(), ship: tag.ship, area: tag.area, equip: tag.equip, ts: tag.ts, added: Date.now(), name: f.name, ext: prep.ext, blob: prep.blob, thumb: prep.thumb };
       await putPhoto(p);
       photos.push(p); done++;
@@ -573,20 +638,55 @@ function renderFolders() {
     const rows = [...byEq.keys()].sort((a, b) => a.localeCompare(b, 'tr')).map(eq => {
       const ps = byEq.get(eq).sort((a, b) => a.ts - b.ts);
       const areas = [...new Set(ps.map(p => p.area).filter(Boolean))].join(', ');
-      const shown = ps.slice(-10);
-      const strip = h('div', { class: 'thumbs' }, ...shown.map(p => h('button', { class: 'thumb', type: 'button', 'aria-label': 'Fotoğrafı aç', style: 'background-image:url("' + thumbUrl(p) + '")', onclick: () => openViewer(p.id) })));
+      const flagged = ps.filter(p => p.status === 'kusur' || p.status === 'takip' || p.note);
+      const shown = [...new Set([...flagged.slice(-10), ...ps.slice(-10)])].slice(0, Math.max(10, Math.min(flagged.length, 20))).sort((a, b) => a.ts - b.ts);
+      const nk = ps.filter(p => p.status === 'kusur').length, nt = ps.filter(p => p.status === 'takip').length;
+      const strip = h('div', { class: 'thumbs' }, ...shown.map(p => h('button', { class: 'thumb' + (p.note ? ' has-note' : ''), 'data-st': p.status || null, type: 'button', 'aria-label': 'Fotoğrafı aç' + (p.status ? ', ' + ST[p.status].l : '') + (p.note ? ', notlu' : ''), style: 'background-image:url("' + thumbUrl(p) + '")', onclick: () => openViewer(p.id) })));
       if (ps.length > shown.length) strip.prepend(h('span', { class: 'more' }, '+' + (ps.length - shown.length)));
       return h('div', { class: 'equip-row' },
-        h('div', { class: 'equip-title' }, h('b', null, eq), h('span', { class: 'meta' }, ps.length + ' foto'), areas ? h('span', { class: 'path' }, areas) : null),
+        h('div', { class: 'equip-title' }, h('b', null, eq), h('span', { class: 'meta' }, ps.length + ' foto'),
+          nk ? h('span', { class: 'badge kusur' }, nk + ' kusur') : null, nt ? h('span', { class: 'badge takip' }, nt + ' takip') : null,
+          areas ? h('span', { class: 'path' }, areas) : null),
         strip);
     });
     const exportBtn = h('button', { class: 'btn primary', type: 'button', onclick: e => exportShip(ship, e.currentTarget) }, 'ZIP indir');
     const delBtn = confirmBtn('Telefondan sil', 'Emin misin? Tekrar dokun', () => deleteShip(ship));
+    const sk = list.filter(p => p.status === 'kusur').length, stk = list.filter(p => p.status === 'takip').length;
     d.append(
-      h('summary', null, h('span', { class: 'ship-name' }, ship), h('span', { class: 'meta' }, list.length + ' foto · ' + byEq.size + ' klasör · ' + mb(size))),
-      h('div', { class: 'ship-body' }, ...rows, h('div', { class: 'ship-actions' }, exportBtn, delBtn)));
+      h('summary', null, h('span', { class: 'ship-name' }, ship), h('span', { class: 'meta' }, list.length + ' foto · ' + byEq.size + ' klasör · ' + mb(size)),
+        sk ? h('span', { class: 'badge kusur' }, sk + ' kusur') : null, stk ? h('span', { class: 'badge takip' }, stk + ' takip') : null),
+      h('div', { class: 'ship-body' }, ...rows, missingBox(ship), h('div', { class: 'ship-actions' }, exportBtn, delBtn)));
     return d;
   }));
+}
+/* ---------- missing equipment checklist ---------- */
+const openMiss = new Set();
+function missingFor(ship) {
+  const have = new Set(photos.filter(p => p.ship === ship).map(p => p.area + '\u0001' + p.equip));
+  const na = new Set(state.na[ship] || []);
+  const groups = []; let open = 0, skipped = 0;
+  for (const a of state.areas) {
+    const items = a.equips.filter(e => !have.has(a.name + '\u0001' + e)).map(e => { const key = a.name + '\u0001' + e; return { area: a.name, equip: e, key, na: na.has(key) }; });
+    items.forEach(i => i.na ? skipped++ : open++);
+    if (items.length) groups.push({ area: a.name, items });
+  }
+  return { groups, open, skipped };
+}
+function toggleNA(ship, key) {
+  const list = new Set(state.na[ship] || []);
+  list.has(key) ? list.delete(key) : list.add(key);
+  state.na[ship] = [...list]; save(); renderFolders();
+}
+function missingBox(ship) {
+  const m = missingFor(ship);
+  if (!m.groups.length) return h('p', { class: 'hint', style: 'color:var(--ok)' }, '✓ Listedeki tüm ekipmanların fotoğrafı var.');
+  const d = h('details', { class: 'miss', open: openMiss.has(ship) });
+  d.addEventListener('toggle', () => { d.open ? openMiss.add(ship) : openMiss.delete(ship); });
+  d.append(h('summary', null, m.open ? 'Fotoğrafı olmayan: ' + m.open + ' ekipman' + (m.skipped ? ' (' + m.skipped + ' ilgisiz)' : '') : '✓ Eksik yok (' + m.skipped + ' ilgisiz işaretli)'),
+    h('p', { class: 'hint', style: 'padding-top:8px' }, 'Bu gemide olmayan ekipmana dokun, “ilgisiz” olarak işaretlensin (üstü çizilir). Tekrar dokununca geri alınır.'),
+    ...m.groups.map(g => h('div', { class: 'miss-grp' }, h('b', null, g.area),
+      h('div', { class: 'chips' }, ...g.items.map(i => h('button', { class: 'chip mini' + (i.na ? ' na' : ''), type: 'button', 'aria-pressed': String(i.na), onclick: () => toggleNA(ship, i.key) }, i.equip))))));
+  return d;
 }
 function confirmBtn(label, confirmLabel, action) {
   let armed = false, timer = null;
@@ -605,7 +705,7 @@ function renderTimeline() {
     h('time', null, fmtTime(e.t)),
     h('span', null, e.ship + ' / ' + e.equip, h('span', { class: 'path' }, '  ' + e.area + (fmtDate(e.t) !== fmtDate(Date.now()) ? ' · ' + fmtDate(e.t) : ''))))));
 }
-function renderAll() { renderShips(); renderAreas(); renderEquips(); renderTarget(); renderFolders(); renderTimeline(); updateStorage(); $('sizeSel').value = state.size; }
+function renderAll() { renderShips(); renderAreas(); renderEquips(); renderTarget(); renderFolders(); renderTimeline(); updateStorage(); $('sizeSel').value = state.size; $('stampChk').checked = state.stamp; }
 
 /* ---------- actions ---------- */
 function selectShip(name) {
@@ -668,6 +768,58 @@ async function buildZip(entries, onProgress) {
   return new Blob([...body, ...central, eo.buffer], { type: 'application/zip' });
 }
 
+/* ---------- report + CSV ---------- */
+function buildCsv(entries) {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
+  const rows = [['Sıra', 'Bölüm', 'Ekipman', 'Dosya', 'Tarih', 'Saat', 'Durum', 'Not']];
+  entries.forEach((e, i) => rows.push([i + 1, e.p.area || '', e.p.equip, e.rel, fmtDate(e.p.ts), fmtTime(e.p.ts), e.p.status ? ST[e.p.status].l : '', e.p.note || '']));
+  return rows.map(r => r.map(q).join(';')).join('\r\n');
+}
+function buildReport(ship, entries) {
+  const ps = entries.map(e => e.p);
+  const cnt = k => ps.filter(p => p.status === k).length;
+  const t0 = Math.min(...ps.map(p => p.ts)), t1 = Math.max(...ps.map(p => p.ts));
+  const dates = fmtDate(t0) === fmtDate(t1) ? fmtDate(t0) : fmtDate(t0) + ' – ' + fmtDate(t1);
+  const badge = p => p.status ? '<span class="b ' + p.status + '">' + ST[p.status].l + '</span>' : '';
+  const fig = e => '<figure><a href="' + esc(encodeURI(e.rel)) + '" target="_blank"><img loading="lazy" src="' + esc(encodeURI(e.rel)) + '" alt=""></a><figcaption>' +
+    '<span class="t">' + fmtTime(e.p.ts) + '</span> ' + badge(e.p) + (e.p.note ? '<p>' + esc(e.p.note) + '</p>' : '') + '</figcaption></figure>';
+  const findings = entries.filter(e => e.p.status === 'kusur' || e.p.status === 'takip')
+    .sort((a, b) => (a.p.status === b.p.status ? a.p.ts - b.p.ts : a.p.status === 'kusur' ? -1 : 1));
+  const notesOnly = entries.filter(e => e.p.note && !e.p.status);
+  // order: area order from settings, then others
+  const areaOrder = state.areas.map(a => a.name);
+  const groups = new Map();
+  for (const e of entries) { const k = e.p.area || 'Genel'; if (!groups.has(k)) groups.set(k, new Map()); const g = groups.get(k); if (!g.has(e.p.equip)) g.set(e.p.equip, []); g.get(e.p.equip).push(e); }
+  const areaKeys = [...groups.keys()].sort((a, b) => { const ia = areaOrder.indexOf(a), ib = areaOrder.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, 'tr'); });
+  const miss = missingFor(ship);
+  const row = e => '<tr><td><a href="' + esc(encodeURI(e.rel)) + '" target="_blank"><img loading="lazy" src="' + esc(encodeURI(e.rel)) + '" alt=""></a></td><td><b>' + esc(e.p.equip) + '</b><br><small>' + esc(e.p.area || '') + ' · ' + fmtDate(e.p.ts) + ' ' + fmtTime(e.p.ts) + '</small></td><td>' + badge(e.p) + '</td><td>' + esc(e.p.note || '—') + '</td></tr>';
+  return '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>' + esc(ship) + ' – Denetim Raporu</title><style>' +
+    'body{font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#12202A;background:#fff;margin:0;padding:24px 16px}main{max-width:980px;margin:0 auto}' +
+    'h1{font-size:1.8rem;margin:0}h2{font-size:1.15rem;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #12202A;padding-bottom:4px;margin-top:32px}' +
+    'h3{font-size:1.05rem;margin:22px 0 8px}h3 small{color:#5B6C77;font-weight:400}.sum{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.sum div{border:1px solid #CBD4DA;border-radius:6px;padding:8px 12px}.sum b{display:block;font-size:1.3rem}' +
+    '.b{font:600 .75rem ui-monospace,Menlo,monospace;padding:2px 6px;border-radius:3px;color:#fff}.b.ok{background:#1F7A4D}.b.takip{background:#A86200}.b.kusur{background:#B3261E}' +
+    'table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #CBD4DA;padding:8px;vertical-align:top}td img{width:120px;height:90px;object-fit:cover;border-radius:4px}' +
+    '.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}figure{margin:0;border:1px solid #CBD4DA;border-radius:6px;overflow:hidden;break-inside:avoid}' +
+    'figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#EDF0F2}figcaption{padding:6px 8px;font-size:.85rem}figcaption p{margin:4px 0 0}.t{font-family:ui-monospace,Menlo,monospace;color:#5B6C77}' +
+    '.muted{color:#5B6C77}ul{padding-left:20px}@media print{body{padding:0}h2{break-after:avoid}a{color:inherit;text-decoration:none}}' +
+    '</style></head><body><main>' +
+    '<h1>' + esc(ship) + '</h1><p class="muted">Denetim raporu · ' + dates + '</p>' +
+    '<div class="sum"><div><b>' + ps.length + '</b>fotoğraf</div><div><b>' + cnt('kusur') + '</b>kusur</div><div><b>' + cnt('takip') + '</b>takip</div><div><b>' + cnt('ok') + '</b>uygun</div><div><b>' + miss.open + '</b>fotoğrafsız ekipman</div></div>' +
+    '<h2>Bulgular</h2>' + (findings.length ? '<table>' + findings.map(row).join('') + '</table>' : '<p class="muted">Kusur ya da takip işaretli fotoğraf yok.</p>') +
+    (notesOnly.length ? '<h2>Diğer notlar</h2><table>' + notesOnly.map(row).join('') + '</table>' : '') +
+    '<h2>Ekipmanlar</h2>' + areaKeys.map(a => {
+      const g = groups.get(a);
+      return [...g.keys()].sort((x, y) => x.localeCompare(y, 'tr')).map(eq => { const list = g.get(eq).sort((x, y) => x.p.ts - y.p.ts); return '<h3>' + esc(eq) + ' <small>· ' + esc(a) + ' · ' + list.length + ' foto</small></h3><div class="grid">' + list.map(fig).join('') + '</div>'; }).join('');
+    }).join('') +
+    '<h2>Fotoğrafı olmayan ekipmanlar</h2>' + (miss.groups.length ? '<ul>' + miss.groups.map(g => {
+      const open = g.items.filter(i => !i.na).map(i => esc(i.equip)), na = g.items.filter(i => i.na).map(i => esc(i.equip));
+      return '<li><b>' + esc(g.area) + ':</b> ' + (open.join(', ') || '—') + (na.length ? ' <span class="muted">(ilgisiz: ' + na.join(', ') + ')</span>' : '') + '</li>';
+    }).join('') + '</ul>' : '<p class="muted">Listedeki tüm ekipmanların fotoğrafı var.</p>') +
+    '<p class="muted" style="margin-top:32px">Denetim Kamerası ile hazırlandı · ' + fmtDate(Date.now()) + ' ' + fmtTime(Date.now()) + '</p>' +
+    '</main></body></html>';
+}
+
 /* ---------- export ---------- */
 async function exportShip(ship) {
   const list = photos.filter(p => p.ship === ship).sort((a, b) => a.equip.localeCompare(b.equip, 'tr') || a.ts - b.ts);
@@ -675,9 +827,14 @@ async function exportShip(ship) {
   const seq = new Map();
   const entries = list.map(p => {
     const n = (seq.get(p.equip) || 0) + 1; seq.set(p.equip, n);
-    const fname = String(n).padStart(3, '0') + '_' + safeName(p.area || 'Genel') + '_' + fmtStamp(p.ts) + '.' + (p.ext || 'jpg');
-    return { p, path: safeName(ship) + '/' + safeName(p.equip) + '/' + fname };
+    const fname = String(n).padStart(3, '0') + '_' + safeName(p.area || 'Genel') + '_' + fmtStamp(p.ts) + (p.status ? '_' + ST[p.status].f : '') + '.' + (p.ext || 'jpg');
+    const rel = safeName(p.equip) + '/' + fname;
+    return { p, rel, path: safeName(ship) + '/' + rel };
   });
+  const extras = [
+    { path: safeName(ship) + '/rapor.html', blob: new Blob([buildReport(ship, entries)], { type: 'text/html' }), size: 0 },
+    { path: safeName(ship) + '/notlar.csv', blob: new Blob(['﻿' + buildCsv(entries)], { type: 'text/csv' }), size: 0 }
+  ];
   // split into parts
   const parts = []; let cur = [], curSize = 0;
   for (const e of entries) {
@@ -698,7 +855,9 @@ async function exportShip(ship) {
     build.addEventListener('click', async () => {
       build.disabled = true;
       try {
-        const blob = await buildZip(part.map(e => ({ path: e.path, blob: e.p.blob, ts: e.p.ts })), (n, t) => { build.textContent = 'Hazırlanıyor ' + Math.round(n * 100 / t) + '%'; });
+        const files = part.map(e => ({ path: e.path, blob: e.p.blob, ts: e.p.ts }));
+        if (i === 0) extras.forEach(x => files.unshift({ path: x.path, blob: x.blob, ts: Date.now() }));
+        const blob = await buildZip(files, (n, t) => { build.textContent = 'Hazırlanıyor ' + Math.round(n * 100 / t) + '%'; });
         const url = URL.createObjectURL(blob); zipUrls.push(url);
         const file = new File([blob], fname, { type: 'application/zip' });
         const kids = [h('a', { class: 'btn primary', href: url, download: fname }, 'Telefona kaydet')];
@@ -718,19 +877,29 @@ async function exportShip(ship) {
   });
   const card = h('div', { class: 'viewer-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'ZIP indir' },
     h('b', { style: 'font-family:var(--f-display);font-size:1.15rem' }, ship),
-    h('p', { class: 'hint' }, parts.length > 1 ? 'Fotoğraflar ' + parts.length + ' parçaya bölündü. Her parçayı sırayla hazırla ve kaydet.' : 'ZIP\'i hazırla, sonra telefona kaydet ya da paylaş (WhatsApp, Drive, e-posta).'),
+    h('p', { class: 'hint' }, parts.length > 1 ? 'Fotoğraflar ' + parts.length + ' parçaya bölündü. Her parçayı sırayla hazırla ve kaydet. Hepsini aynı klasöre açınca rapor tüm fotoğrafları gösterir.' : 'ZIP\'i hazırla, sonra telefona kaydet ya da paylaş (WhatsApp, Drive, e-posta).'),
+    h('p', { class: 'hint' }, 'ZIP\'in içinde: ekipman klasörleri, rapor.html (fotoğraflı rapor, tarayıcıda açılır, PDF olarak yazdırılabilir) ve notlar.csv (Excel listesi).'),
     h('div', { class: 'parts' }, ...partEls),
     h('button', { class: 'btn', type: 'button', onclick: cleanup }, 'Kapat'));
   const v = $('viewer'); v.replaceChildren(card); v.hidden = false;
 }
 
 /* ---------- viewer ---------- */
-let viewerUrl = null;
-function closeViewer() { $('viewer').hidden = true; $('viewer').replaceChildren(); if (viewerUrl) { URL.revokeObjectURL(viewerUrl); viewerUrl = null; } }
+let viewerUrl = null, viewerCommit = null;
+function closeViewer() { viewerCommit = null; $('viewer').hidden = true; $('viewer').replaceChildren(); if (viewerUrl) { URL.revokeObjectURL(viewerUrl); viewerUrl = null; } }
+async function dismissViewer() { const c = viewerCommit; viewerCommit = null; if (c) await c(); closeViewer(); }
 function openViewer(id) {
   const p = photos.find(x => x.id === id); if (!p) return;
   if (viewerUrl) URL.revokeObjectURL(viewerUrl);
   viewerUrl = URL.createObjectURL(p.blob);
+  let status = p.status || '';
+  const stBtns = Object.keys(ST).map(k => h('button', { class: 'chip st-' + k, type: 'button', 'aria-pressed': String(status === k), onclick: () => {
+    status = status === k ? '' : k;
+    stBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === status)));
+  } }, ST[k].l));
+  stBtns.forEach((b, i) => { b.dataset.k = Object.keys(ST)[i]; });
+  const note = h('textarea', { id: 'noteInput', placeholder: 'Not yaz ya da klavyedeki mikrofonla söyle. Örn. Egzoz manifoldunda kaçak, conta değişmeli.', enterkeyhint: 'done' });
+  note.value = p.note || '';
   const sel = h('select', { id: 'moveSel', 'aria-label': 'Taşınacak ekipman' });
   for (const a of state.areas) {
     const g = h('optgroup', { label: a.name });
@@ -740,28 +909,143 @@ function openViewer(id) {
   if (p.equip === UNMATCHED || !state.areas.some(a => a.name === p.area && a.equips.includes(p.equip))) {
     sel.prepend(h('option', { value: (p.area || '') + '\u0001' + p.equip, selected: true }, p.equip + ' (şu anki)'));
   }
-  const move = async () => {
+  const commit = async () => {
     const [area, equip] = sel.value.split('\u0001');
-    if (area === p.area && equip === p.equip) { closeViewer(); return; }
-    p.area = area; p.equip = equip;
-    try { await putPhoto(p); } catch (e) { setStatus('Taşınamadı.', true); return; }
-    closeViewer(); renderAll(); setStatus('Taşındı: ' + tagPath(p));
+    const nv = note.value.trim();
+    const moved = area !== p.area || equip !== p.equip;
+    if (!moved && nv === (p.note || '') && status === (p.status || '')) return;
+    const prev = { area: p.area, equip: p.equip, note: p.note, status: p.status };
+    p.area = area; p.equip = equip; p.note = nv; p.status = status;
+    try { await putPhoto(p); } catch (e) { Object.assign(p, prev); setStatus('Kaydedilemedi.', true); return; }
+    renderAll(); setStatus(moved ? 'Taşındı: ' + tagPath(p) : 'Kaydedildi: ' + tagPath(p) + (status ? ' · ' + ST[status].l : '') + (nv ? ' · notlu' : ''));
   };
+  viewerCommit = commit;
+  const move = dismissViewer;
+  const draw = async () => { const c = viewerCommit; viewerCommit = null; if (c) await c(); closeViewer(); openAnnotator(p); };
+  const undraw = p.orig ? confirmBtn('Çizimi kaldır', 'Emin misin? Tekrar dokun', async () => {
+    const c = viewerCommit; viewerCommit = null; if (c) await c();
+    const prev = { blob: p.blob, thumb: p.thumb, orig: p.orig };
+    p.blob = p.orig; delete p.orig; p.thumb = (await makeThumb(p.blob)) || p.thumb;
+    try { await putPhoto(p); } catch (e) { Object.assign(p, prev); setStatus('Kaydedilemedi.', true); return; }
+    dropUrl(p.id); renderAll(); openViewer(p.id); setStatus('Çizim kaldırıldı.');
+  }) : null;
   const del = confirmBtn('Sil', 'Silinsin mi? Tekrar dokun', async () => {
     try { await delPhotos([p.id]); } catch (e) { setStatus('Silinemedi.', true); return; }
-    photos = photos.filter(x => x.id !== p.id); const u = urlCache.get(p.id); if (u) URL.revokeObjectURL(u); urlCache.delete(p.id);
+    photos = photos.filter(x => x.id !== p.id); dropUrl(p.id);
+    if (lastShotId === p.id) { lastShotId = null; $('camNote').hidden = true; }
     closeViewer(); renderAll(); setStatus('Fotoğraf silindi.');
   });
   const card = h('div', { class: 'viewer-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Fotoğraf' },
     h('img', { src: viewerUrl, alt: p.equip }),
     h('div', { class: 'path' }, p.ship + ' / ' + p.equip + ' · ' + (p.area || '-') + ' · ' + fmtDate(p.ts) + ' ' + fmtTime(p.ts)),
+    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: draw, style: 'flex:1' }, '✎ Üzerine çiz / işaretle'), undraw),
+    h('span', { class: 'hint' }, 'Durum'),
+    h('div', { class: 'st-row' }, ...stBtns),
+    h('label', { class: 'hint', for: 'noteInput' }, 'Not'),
+    note,
     h('label', { class: 'hint', for: 'moveSel' }, 'Yanlış klasördeyse başka ekipmana taşı'),
     sel,
-    h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: move }, 'Kaydet'), del, h('button', { class: 'btn', type: 'button', onclick: closeViewer }, 'Kapat')));
+    h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: move, style: 'flex:1' }, 'Kaydet ve kapat'), del));
   const v = $('viewer'); v.replaceChildren(card); v.hidden = false;
 }
-$('viewer').addEventListener('click', e => { if (e.target === $('viewer')) closeViewer(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer').hidden) closeViewer(); });
+$('viewer').addEventListener('click', e => { if (e.target === $('viewer')) dismissViewer(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer').hidden && !$('ann')) dismissViewer(); });
+
+/* ---------- annotator: draw circles, arrows, freehand on a photo ---------- */
+function drawShape(ctx, s, w, hgt) {
+  const lw = Math.max(3, Math.max(w, hgt) / 140);
+  ctx.save(); ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = lw;
+  const P = s.pts.map(q => [q[0] * w, q[1] * hgt]);
+  if (s.type === 'pen') {
+    ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
+    if (P.length === 1) ctx.lineTo(P[0][0] + .1, P[0][1]);
+    for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]);
+    ctx.stroke();
+  } else if (P.length > 1) {
+    const [a, b] = [P[0], P[P.length - 1]];
+    if (s.type === 'circle') {
+      ctx.beginPath(); ctx.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.max(1, Math.abs(b[0] - a[0]) / 2), Math.max(1, Math.abs(b[1] - a[1]) / 2), 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (s.type === 'arrow') {
+      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), hl = lw * 5;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b[0], b[1]);
+      ctx.lineTo(b[0] - hl * Math.cos(ang - 0.45), b[1] - hl * Math.sin(ang - 0.45));
+      ctx.lineTo(b[0] - hl * Math.cos(ang + 0.45), b[1] - hl * Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+async function openAnnotator(p) {
+  const base = p.orig || p.blob;
+  let bmp;
+  try { bmp = await createImageBitmap(base); } catch (e) { setStatus('Bu fotoğrafa çizilemiyor.', true); openViewer(p.id); return; }
+  let tool = 'circle', color = '#FF2D2D', cur = null;
+  const shapes = [];
+  const cv = h('canvas', { 'aria-label': 'Çizim alanı' });
+  const ctx = cv.getContext('2d');
+  const stage = h('div', { class: 'ann-stage' }, cv);
+  let cw = 0, ch = 0;
+  function layout() {
+    const W = stage.clientWidth || innerWidth, H = stage.clientHeight || innerHeight * 0.7;
+    const s = Math.min(W / bmp.width, H / bmp.height);
+    cw = Math.max(1, Math.round(bmp.width * s)); ch = Math.max(1, Math.round(bmp.height * s));
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); paint();
+  }
+  function paint() {
+    ctx.clearRect(0, 0, cw, ch); ctx.drawImage(bmp, 0, 0, cw, ch);
+    for (const s of shapes) drawShape(ctx, s, cw, ch);
+    if (cur) drawShape(ctx, cur, cw, ch);
+  }
+  const pt = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = { type: tool, color, pts: [pt(e)] }; paint(); });
+  cv.addEventListener('pointermove', e => { if (!cur) return; if (cur.type === 'pen') cur.pts.push(pt(e)); else cur.pts[1] = pt(e); paint(); });
+  const end = () => { if (!cur) return; if (cur.type === 'pen' || cur.pts.length > 1) shapes.push(cur); cur = null; paint(); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+  const toolBtns = [['circle', '◯ Daire'], ['arrow', '↗ Ok'], ['pen', '✎ Kalem']].map(([k, l]) => {
+    const b = h('button', { class: 'cam-chip', type: 'button', 'aria-pressed': String(tool === k), onclick: () => { tool = k; toolBtns.forEach(x => x.setAttribute('aria-pressed', String(x === b))); } }, l);
+    return b;
+  });
+  const colBtns = [['#FF2D2D', 'Kırmızı'], ['#FFD400', 'Sarı'], ['#FFFFFF', 'Beyaz']].map(([c, l]) => {
+    const b = h('button', { class: 'cam-chip swatch', type: 'button', 'aria-label': l, 'aria-pressed': String(color === c), style: 'background:' + c, onclick: () => { color = c; colBtns.forEach(x => x.setAttribute('aria-pressed', String(x === b))); } });
+    return b;
+  });
+  const close = () => { removeEventListener('resize', layout); ov.remove(); if (bmp.close) bmp.close(); };
+  const saveBtn = h('button', { class: 'cam-chip', type: 'button', 'aria-pressed': 'true', onclick: async () => {
+    if (!shapes.length) { close(); openViewer(p.id); return; }
+    saveBtn.disabled = true; saveBtn.textContent = 'Kaydediliyor…';
+    try {
+      const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+      const x = c.getContext('2d'); x.drawImage(bmp, 0, 0);
+      for (const s of shapes) drawShape(x, s, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+      if (!blob) throw new Error('blob');
+      const prev = { blob: p.blob, thumb: p.thumb, orig: p.orig };
+      p.orig = base; p.blob = blob; p.thumb = (await makeThumb(blob)) || p.thumb;
+      try { await putPhoto(p); } catch (e) { Object.assign(p, prev); throw e; }
+      dropUrl(p.id); close(); renderAll(); openViewer(p.id); setStatus('İşaretleme kaydedildi.');
+    } catch (e) {
+      saveBtn.disabled = false; saveBtn.textContent = 'Kaydet';
+      setStatus(e && e.name === 'QuotaExceededError' ? 'Telefonda yer kalmadı.' : 'İşaretleme kaydedilemedi.', true);
+    }
+  } }, 'Kaydet');
+  const ov = h('div', { class: 'ann', id: 'ann', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Fotoğrafı işaretle' },
+    stage,
+    h('div', { class: 'ann-bar' },
+      h('div', { class: 'ann-row' }, ...toolBtns, ...colBtns),
+      h('div', { class: 'ann-row' },
+        h('button', { class: 'cam-chip', type: 'button', onclick: () => { shapes.pop(); paint(); } }, '↶ Geri al'),
+        h('button', { class: 'cam-chip', type: 'button', onclick: () => { shapes.length = 0; paint(); } }, 'Temizle'),
+        h('button', { class: 'cam-chip', type: 'button', onclick: () => { close(); openViewer(p.id); } }, 'Vazgeç'),
+        saveBtn)));
+  document.body.append(ov);
+  addEventListener('resize', layout);
+  requestAnimationFrame(layout);
+}
 
 /* ---------- bulk distribute ---------- */
 function matchEntry(t) {
@@ -813,13 +1097,14 @@ $('shipInput').addEventListener('change', e => { if (e.target.value.trim()) sele
 $('editAreas').addEventListener('click', () => { editAreas = !editAreas; renderAreas(); });
 $('editEquips').addEventListener('click', () => { editEquips = !editEquips; renderEquips(); });
 $('sizeSel').addEventListener('change', e => { state.size = e.target.value; save(); });
+$('stampChk').addEventListener('change', e => { state.stamp = e.target.checked; save(); });
 const cur = () => ({ ship: state.ship, area: state.area, equip: state.equip });
 $('camInput').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs, async () => Object.assign(cur(), { ts: Date.now() }), 'Kaydediliyor'); });
 $('galInput').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; const c = cur(); addFiles(fs, async f => Object.assign({}, c, { ts: await photoTime(f) }), 'Ekleniyor'); });
 
 /* ---------- in-app camera: no confirm screens, instant save, burst ---------- */
 let camStream = null, camTrack = null, wakeLock = null, camShots = 0, torchOn = false;
-let saveChain = Promise.resolve(), pending = 0;
+let saveChain = Promise.resolve(), pending = 0, lastShotId = null;
 const camOpen = () => !$('cam').hidden;
 
 function renderCam() {
@@ -882,7 +1167,9 @@ function shoot() {
   const vw = v.videoWidth, vh = v.videoHeight;
   const scale = state.size === 'orig' ? 1 : Math.min(1, 2048 / Math.max(vw, vh));
   const c = document.createElement('canvas'); c.width = Math.round(vw * scale); c.height = Math.round(vh * scale);
-  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); // frame is frozen here, encoding happens in the queue
+  const cctx = c.getContext('2d');
+  cctx.drawImage(v, 0, 0, c.width, c.height); // frame is frozen here, encoding happens in the queue
+  if (state.stamp) drawStamp(cctx, c.width, c.height, tag);
   const f = $('camFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
   try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
   camShots++; pending++;
@@ -896,6 +1183,7 @@ function shoot() {
       c.width = c.height = 0;
       const p = Object.assign({ id: newId(), added: Date.now(), name: 'kamera.jpg', ext: 'jpg', blob, thumb }, tag);
       await putPhoto(p); photos.push(p);
+      lastShotId = p.id; $('camNote').hidden = false;
       const last = $('camLast'); const old = last.dataset.url;
       const u = URL.createObjectURL(thumb); last.src = u; last.dataset.url = u; last.hidden = false;
       if (old) URL.revokeObjectURL(old);
@@ -915,6 +1203,9 @@ $('shutter').addEventListener('pointerdown', e => {
 $('shutter').addEventListener('contextmenu', e => e.preventDefault());
 $('shutter').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); shoot(); } });
 $('camClose').addEventListener('click', closeCamera);
+const openLast = async () => { await saveChain; if (lastShotId) openViewer(lastShotId); };
+$('camNote').addEventListener('click', openLast);
+$('camLast').addEventListener('click', openLast);
 $('camTorch').addEventListener('click', async () => {
   if (!camTrack) return;
   try { await camTrack.applyConstraints({ advanced: [{ torch: !torchOn }] }); torchOn = !torchOn; $('camTorch').setAttribute('aria-pressed', String(torchOn)); } catch (e) {}
