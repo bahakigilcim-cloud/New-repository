@@ -1,5 +1,5 @@
 // Denetim Kamerası — çevrimdışı önbellek. Uygulamayı güncellediğinde VERSION'ı artır.
-const VERSION = 'denetim-v2';
+const VERSION = 'denetim-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -10,7 +10,19 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.method !== 'GET') return;
+  const host = new URL(req.url).hostname;
+  // Yazı tipleri (Google Fonts): ilk çevrimiçi açılışta önbelleğe alınır, sonra çevrimdışı da çalışır.
+  if (host === 'fonts.googleapis.com' || host === 'fonts.gstatic.com') {
+    e.respondWith(
+      caches.match(req).then(hit => hit || fetch(req).then(res => {
+        if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+        return res;
+      }).catch(() => Response.error()))
+    );
+    return;
+  }
+  if (host !== location.hostname) return;
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(hit => {
       if (hit) return hit;
