@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Denetim Kamerası</title>
+<title>SeaInspect</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -341,8 +341,8 @@ input[type="text"], select, textarea { border-radius: 10px; }
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>Denetim Kamerası</h1>
-      <p class="sub">Gemi › Bölüm › Ekipman seç, çek. Fotoğraf doğru klasöre gider.</p>
+      <h1>SeaInspect</h1>
+      <p class="sub">Ship Inspection System</p>
     </div>
     <div class="storage" id="storageInfo">—</div>
   </header>
@@ -1071,7 +1071,7 @@ function buildReport(ship, entries) {
       const open = g.items.filter(i => !i.na).map(i => esc(i.equip)), na = g.items.filter(i => i.na).map(i => esc(i.equip));
       return '<li><b>' + esc(g.area) + ':</b> ' + (open.join(', ') || '—') + (na.length ? ' <span class="muted">(ilgisiz: ' + na.join(', ') + ')</span>' : '') + '</li>';
     }).join('') + '</ul>' : '<p class="muted">Listedeki tüm ekipmanların fotoğrafı var.</p>') +
-    '<p class="muted" style="margin-top:32px">Denetim Kamerası ile hazırlandı · ' + fmtDate(Date.now()) + ' ' + fmtTime(Date.now()) + '<br>Created By Bahattin KIĞILCIM</p>' +
+    '<p class="muted" style="margin-top:32px">SeaInspect ile hazırlandı · ' + fmtDate(Date.now()) + ' ' + fmtTime(Date.now()) + '<br>Created By Bahattin KIĞILCIM</p>' +
     '</main></body></html>';
 }
 

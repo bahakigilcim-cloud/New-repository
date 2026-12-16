@@ -1,6 +1,6 @@
 {
-  "name": "Denetim Kamerası",
-  "short_name": "Denetim",
+  "name": "SeaInspect",
+  "short_name": "SeaInspect",
   "description": "Gemi denetim fotoğraflarını gemi ve ekipman klasörlerine kaydeder.",
   "lang": "tr",
   "start_url": "./",
@@ -8,9 +8,19 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#081426",
-  "theme_color": "#0D2340",
+  "theme_color": "#0B1B33",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
