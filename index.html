@@ -201,7 +201,17 @@ a.btn { text-decoration: none; }
 .thumb[data-st="takip"] { box-shadow: inset 0 -5px 0 var(--amber); }
 .thumb[data-st="kusur"] { box-shadow: inset 0 -5px 0 var(--danger); border-color: var(--danger); }
 .thumb.has-note::after { content: "✎"; position: absolute; top: 3px; right: 3px; background: var(--surface); color: var(--fg); font-size: 11px; line-height: 1; border-radius: 3px; padding: 2px 3px; }
-.st-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.st-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.cam-tags { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cam-tag { appearance: none; border: 2px solid transparent; background: var(--cam-chip); color: var(--cam-fg); font: 600 1rem var(--f-body); border-radius: 999px; min-height: 46px; cursor: pointer; }
+.cam-tag[data-k="kusur"] { border-color: #E5484D; }
+.cam-tag[data-k="takip"] { border-color: #F5A623; }
+.cam-tag[data-k="kusur"][aria-pressed="true"] { background: #C62828; }
+.cam-tag[data-k="takip"][aria-pressed="true"] { background: #F5A623; color: #201400; }
+.cam-lens { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.cam-lens:empty { display: none; }
+.cam-native { justify-self: center; }
+.credit { text-align: center; color: var(--muted); font-size: .78rem; margin: 0; }
 .st-row .chip { justify-content: center; }
 .chip.st-ok[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: var(--on-st); }
 .chip.st-takip[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: var(--on-st); }
@@ -268,7 +278,8 @@ details.ship > summary .ship-name { flex: 1 1 100%; }
 
   <section class="step" aria-labelledby="h-folders">
     <div class="step-head"><span class="step-no">04</span><h2 id="h-folders">Klasörler</h2></div>
-    <p class="hint">Fotoğrafa dokun: not yaz, durum seç (Uygun / Takip / Kusur), üzerine çiz. ZIP'in içinde hazır rapor ve Excel listesi de olur.</p>
+    <p class="hint">Fotoğrafa dokun: açıklama yaz, Sorun ya da Takip seç, üzerine çiz. Sorun fotoğrafları açıklamanın adıyla kaydedilir, bir kopyası da “İş Listesi” klasörüne gider.</p>
+    <div class="panel" id="syncPanel"></div>
     <div class="folders" id="folders"></div>
   </section>
 
@@ -297,9 +308,10 @@ details.ship > summary .ship-name { flex: 1 1 100%; }
         <option value="orig">Orijinal (çok yer kaplar)</option>
       </select>
       <label class="check"><input type="checkbox" id="stampChk"> <span>Fotoğrafın köşesine gemi, ekipman ve tarih-saat damgası bas<br><span class="hint">Damga çekim anında basılır. Fotoğrafı sonradan başka klasöre taşırsan damga değişmez.</span></span></label>
-      <p class="hint">Fotoğraflar bu sayfanın içinde, telefonunda tutulur. Her gemiyi bitirince ZIP olarak indir; tarayıcı verilerini silersen bu sayfadaki fotoğraflar da gider.</p>
+      <p class="hint">Fotoğraflar bu sayfanın içinde tutulur; klasör bağlıysa bir kopyası da telefonundaki klasöre yazılır. Klasör bağlı değilken tarayıcı verilerini silersen fotoğraflar gider.</p>
     </div>
   </section>
+  <p class="credit">Created By Bahattin KIĞILCIM</p>
 </div>
 
 <div class="bar">
@@ -328,13 +340,20 @@ details.ship > summary .ship-name { flex: 1 1 100%; }
     <button class="cam-btn" type="button" id="camTorch" aria-pressed="false" hidden>Işık</button>
   </div>
   <div class="cam-bottom">
+    <div class="cam-lens" id="camLens"></div>
     <div class="cam-areas" id="camAreas"></div>
     <div class="cam-equips" id="camEquips"></div>
+    <div class="cam-tags">
+      <button class="cam-tag" type="button" data-k="kusur" aria-pressed="false">Sorun</button>
+      <button class="cam-tag" type="button" data-k="takip" aria-pressed="false">Takip</button>
+    </div>
     <div class="cam-row">
       <img class="cam-last" id="camLast" alt="Son fotoğraf" hidden>
       <button class="shutter" type="button" id="shutter" aria-label="Fotoğraf çek"></button>
       <div class="cam-count" id="camCount"></div>
     </div>
+    <button class="cam-btn cam-native" type="button" id="camNative">Telefon kamerası (50 / 200 MP, geniş açı)</button>
+    <input type="file" id="nativeInput" accept="image/*" capture="environment" class="vh" tabindex="-1" aria-hidden="true">
     <p class="cam-msg" id="camMsg">Dokun: tek kare · Basılı tut: seri çekim</p>
   </div>
 </div>
@@ -360,7 +379,8 @@ const UNMATCHED = 'Eşleşmeyen';
 const PART_LIMIT = 180 * 1024 * 1024;
 
 /* ---------- state ---------- */
-const ST = { ok: { l: 'Uygun', f: 'UYGUN' }, takip: { l: 'Takip', f: 'TAKIP' }, kusur: { l: 'Kusur', f: 'KUSUR' } };
+const ST = { kusur: { l: 'Sorun', f: 'SORUN' }, takip: { l: 'Takip', f: 'TAKIP' } };
+const JOBS = 'İş Listesi';
 let state = { ship: '', area: 'Makine Dairesi', equip: '', size: 'small', stamp: false, na: {}, ships: [], areas: DEFAULT_AREAS, timeline: [] };
 try {
   const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
@@ -430,14 +450,150 @@ function tx(mode, fn) {
 async function loadAll() {
   try {
     photos = (await tx('readonly', st => st.getAll())) || [];
+    photos.forEach(p => { if (p.status && !ST[p.status]) p.status = ''; });
   } catch (e) {
     memOnly = true; photos = [];
     const w = $('storeWarn'); w.hidden = false;
     w.textContent = 'Bu görünümde telefon hafızası kullanılamıyor. Fotoğraflar sayfa kapanınca kaybolur; çektikten sonra hemen ZIP indir.';
   }
 }
-async function putPhoto(p) { if (!memOnly) await tx('readwrite', st => st.put(p)); }
+async function putPhoto(p) { if (!memOnly) { await tx('readwrite', st => st.put(p)); scheduleSync(); } }
 async function delPhotos(ids) { if (!memOnly) await tx('readwrite', st => { ids.forEach(id => st.delete(id)); }); }
+
+/* ---------- file names: a problem photo is named after its description ---------- */
+function baseName(p) {
+  if (p.status === 'kusur' && p.note) {
+    let n = safeName(p.note), enc = new TextEncoder();
+    while (enc.encode(n).length > 150) n = n.slice(0, -1);
+    return n.replace(/[ .]+$/, '') || 'Sorun';
+  }
+  return safeName(p.area || 'Genel') + '_' + fmtStamp(p.ts) + (p.status ? '_' + ST[p.status].f : '');
+}
+function uniqueName(base, ext, taken) {
+  for (let i = 1; ; i++) {
+    const n = base + (i > 1 ? ' (' + i + ')' : '') + '.' + ext, k = n.toLocaleLowerCase('tr-TR');
+    if (!taken.has(k)) { taken.add(k); return n; }
+  }
+}
+
+/* ---------- live copy into a folder on the phone (File System Access) ---------- */
+const canFolder = 'showDirectoryPicker' in window;
+let folder = null; // { handle, man: { photoId: { ship, files: [{ dirs, name, key }] } }, gone: [files to remove] }
+let syncState = 'idle', syncErr = '', syncTimer = null, syncing = false, syncAgain = false, syncLeft = 0;
+let cfgp = null;
+function cfg(mode, fn) {
+  cfgp = cfgp || new Promise((res, rej) => {
+    const r = indexedDB.open('denetim-kamerasi-klasor', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return cfgp.then(db => new Promise((res, rej) => {
+    const t = db.transaction('kv', mode); const out = fn(t.objectStore('kv'));
+    t.oncomplete = () => res(out && out.result);
+    t.onerror = t.onabort = () => rej(t.error);
+  }));
+}
+const saveFolder = () => cfg('readwrite', st => st.put(folder, 'folder')).catch(() => {});
+function scheduleSync() {
+  if (!folder) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(runSync, 900);
+}
+async function dirFor(dirs, create) {
+  let d = folder.handle;
+  for (const n of dirs) d = await d.getDirectoryHandle(n, { create });
+  return d;
+}
+async function removeFile(f) {
+  try { await (await dirFor(f.dirs, false)).removeEntry(f.name); }
+  catch (e) { if (!e || e.name !== 'NotFoundError') throw e; }
+}
+async function exists(dir, name) {
+  try { await dir.getFileHandle(name); return true; } catch (e) { if (e && e.name === 'NotFoundError') return false; if (e && e.name === 'TypeMismatchError') return true; throw e; }
+}
+async function writeNew(dirs, base, ext, blob) {
+  const d = await dirFor(dirs, true);
+  let name;
+  for (let i = 1; ; i++) { name = base + (i > 1 ? ' (' + i + ')' : '') + '.' + ext; if (!(await exists(d, name))) break; }
+  const w = await (await d.getFileHandle(name, { create: true })).createWritable();
+  try { await w.write(blob); await w.close(); }
+  catch (e) { try { await w.abort(); } catch (x) {} try { await d.removeEntry(name); } catch (x) {} throw e; }
+  return name;
+}
+function wantedFor(p) {
+  const base = baseName(p), ext = p.ext || 'jpg';
+  const places = [[safeName(p.ship), safeName(p.equip)]];
+  if (p.status === 'kusur') places.push([safeName(p.ship), JOBS]);
+  return places.map(dirs => ({ dirs, base, ext, key: [dirs.join('/'), base, ext, p.rev || 0].join('|') }));
+}
+async function runSync() {
+  if (!folder) return;
+  if (syncing) { syncAgain = true; return; }
+  syncing = true;
+  try {
+    if ((await folder.handle.queryPermission({ mode: 'readwrite' })) !== 'granted') { syncState = 'perm'; return; }
+    syncState = 'busy';
+    do {
+      syncAgain = false;
+      while (folder.gone.length) { await removeFile(folder.gone[0]); folder.gone.shift(); await saveFolder(); }
+      const todo = photos.filter(p => {
+        const m = folder.man[p.id], w = wantedFor(p);
+        return !m || m.files.length !== w.length || w.some(x => !m.files.some(f => f.key === x.key));
+      });
+      syncLeft = todo.length; renderSync();
+      for (const p of todo) {
+        if (!photos.includes(p)) continue;
+        const m = folder.man[p.id] || (folder.man[p.id] = { ship: p.ship, files: [] });
+        const want = wantedFor(p), blob = p.blob;
+        for (const x of want) {
+          if (m.files.some(f => f.key === x.key)) continue;
+          const name = await writeNew(x.dirs, x.base, x.ext, blob);
+          m.files.push({ dirs: x.dirs, name, key: x.key });
+          await saveFolder();
+        }
+        for (const f of m.files.filter(f => !want.some(x => x.key === f.key))) {
+          await removeFile(f); m.files.splice(m.files.indexOf(f), 1);
+        }
+        m.ship = p.ship;
+        if (!photos.includes(p)) { folder.gone.push(...m.files); delete folder.man[p.id]; syncAgain = true; }
+        await saveFolder();
+        syncLeft--; renderSync();
+      }
+    } while (syncAgain);
+    syncState = 'ok'; syncErr = '';
+  } catch (e) {
+    syncState = e && e.name === 'NotAllowedError' ? 'perm' : 'err';
+    syncErr = e ? (e.name + ': ' + e.message) : '';
+  } finally { syncing = false; renderSync(); }
+}
+async function pickFolder() {
+  try {
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite', id: 'denetim' });
+    if (syncing) { setStatus('Kayıt sürüyor, bitince tekrar dene.', true); return; }
+    folder = { handle, man: {}, gone: [] };
+    await saveFolder(); runSync();
+  } catch (e) { if (!e || e.name !== 'AbortError') setStatus('Klasör seçilemedi. Belgeler içinde “Denetim” diye yeni bir klasör açıp onu seç.', true); }
+}
+async function grantFolder() {
+  try { await folder.handle.requestPermission({ mode: 'readwrite' }); } catch (e) {}
+  runSync();
+}
+function renderSync() {
+  const box = $('syncPanel'); if (!box) return;
+  const btn = (t, fn, cls) => h('button', { class: 'btn' + (cls || ''), type: 'button', onclick: fn }, t);
+  if (!canFolder) { box.replaceChildren(h('p', { class: 'hint' }, 'Bu tarayıcı telefona doğrudan klasör kaydını desteklemiyor. Android’de Chrome’un güncel sürümüyle aç, ya da ZIP indir.')); return; }
+  if (!folder) { box.replaceChildren(h('b', null, 'Telefon klasörü bağlı değil'), h('p', { class: 'hint' }, 'Bir kere klasör seç (örn. Belgeler › Denetim). Gemi ve ekipman klasörleri orada kendiliğinden oluşur, sen çektikçe güncellenir.'), btn('Klasör seç', pickFolder, ' primary')); return; }
+  const name = folder.handle.name;
+  let msg = '✓ Güncel', kids = [];
+  if (syncState === 'busy') msg = 'Kaydediliyor… ' + (syncLeft > 0 ? syncLeft + ' fotoğraf kaldı' : '');
+  if (syncState === 'perm') { msg = 'Android klasör için tekrar izin istiyor. Fotoğrafların uygulamada duruyor.'; kids.push(btn('İzin ver ve kaydet', grantFolder, ' primary')); }
+  if (syncState === 'err') { msg = 'Klasöre yazılamadı (' + syncErr + ')'; kids.push(btn('Tekrar dene', runSync, ' primary')); }
+  box.replaceChildren(h('b', null, 'Telefon klasörü: ' + name), h('p', { class: 'hint', role: 'status' }, msg), h('div', { class: 'row' }, ...kids, btn('Klasörü değiştir', pickFolder)));
+}
+async function loadFolder() {
+  if (canFolder) { try { folder = (await cfg('readonly', st => st.get('folder'))) || null; } catch (e) {} }
+  renderSync(); if (folder) runSync();
+}
 
 async function updateStorage() {
   const total = photos.reduce((s, p) => s + (p.blob ? p.blob.size : 0), 0);
@@ -514,7 +670,7 @@ function canvasBlob(bmp, maxSide, q, stampTag) {
 }
 async function makeThumb(blob) {
   let bmp = null;
-  try { bmp = await createImageBitmap(blob); return await canvasBlob(bmp, 220, 0.7); } catch (e) { return null; }
+  try { bmp = await createImageBitmap(blob, blob.size > 15e6 ? { resizeWidth: 440 } : {}); return await canvasBlob(bmp, 220, 0.7); } catch (e) { return null; }
   finally { if (bmp && bmp.close) bmp.close(); }
 }
 async function prepare(file, tag) {
@@ -648,7 +804,7 @@ function renderFolders() {
       if (ps.length > shown.length) strip.prepend(h('span', { class: 'more' }, '+' + (ps.length - shown.length)));
       return h('div', { class: 'equip-row' },
         h('div', { class: 'equip-title' }, h('b', null, eq), h('span', { class: 'meta' }, ps.length + ' foto'),
-          nk ? h('span', { class: 'badge kusur' }, nk + ' kusur') : null, nt ? h('span', { class: 'badge takip' }, nt + ' takip') : null,
+          nk ? h('span', { class: 'badge kusur' }, nk + ' sorun') : null, nt ? h('span', { class: 'badge takip' }, nt + ' takip') : null,
           areas ? h('span', { class: 'path' }, areas) : null),
         strip);
     });
@@ -657,7 +813,7 @@ function renderFolders() {
     const sk = list.filter(p => p.status === 'kusur').length, stk = list.filter(p => p.status === 'takip').length;
     d.append(
       h('summary', null, h('span', { class: 'ship-name' }, ship), h('span', { class: 'meta' }, list.length + ' foto · ' + byEq.size + ' klasör · ' + mb(size)),
-        sk ? h('span', { class: 'badge kusur' }, sk + ' kusur') : null, stk ? h('span', { class: 'badge takip' }, stk + ' takip') : null),
+        sk ? h('span', { class: 'badge kusur' }, sk + ' sorun') : null, stk ? h('span', { class: 'badge takip' }, stk + ' takip') : null),
       h('div', { class: 'ship-body' }, ...rows, missingBox(ship), h('div', { class: 'ship-actions' }, exportBtn, delBtn)));
     return d;
   }));
@@ -736,6 +892,8 @@ async function deleteShip(ship) {
   try { await delPhotos(ids); } catch (e) { setStatus('Silinemedi. Tekrar dene.', true); return; }
   ids.forEach(id => { const u = urlCache.get(id); if (u) URL.revokeObjectURL(u); urlCache.delete(id); });
   photos = photos.filter(p => p.ship !== ship);
+  // files already copied to the phone folder stay there
+  if (folder) { ids.forEach(id => { delete folder.man[id]; }); saveFolder(); }
   renderAll(); setStatus(ship + ': ' + ids.length + ' fotoğraf telefondan silindi.');
 }
 
@@ -801,15 +959,15 @@ function buildReport(ship, entries) {
     'body{font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0D2340;background:#fff;margin:0;padding:24px 16px}main{max-width:980px;margin:0 auto}' +
     'h1{font-size:1.8rem;margin:0}h2{font-size:1.15rem;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #0D2340;padding-bottom:4px;margin-top:32px}' +
     'h3{font-size:1.05rem;margin:22px 0 8px}h3 small{color:#4A5F7A;font-weight:400}.sum{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.sum div{border:1px solid #C9D6E6;border-radius:6px;padding:8px 12px}.sum b{display:block;font-size:1.3rem}' +
-    '.b{font:600 .75rem ui-monospace,Menlo,monospace;padding:2px 6px;border-radius:3px;color:#fff}.b.ok{background:#1F7A4D}.b.takip{background:#A86200}.b.kusur{background:#B3261E}' +
+    '.b{font:600 .75rem ui-monospace,Menlo,monospace;padding:2px 6px;border-radius:3px;color:#fff}.b.takip{background:#A86200}.b.kusur{background:#B3261E}' +
     'table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #C9D6E6;padding:8px;vertical-align:top}td img{width:120px;height:90px;object-fit:cover;border-radius:4px}' +
     '.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}figure{margin:0;border:1px solid #C9D6E6;border-radius:6px;overflow:hidden;break-inside:avoid}' +
     'figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#EEF3F9}figcaption{padding:6px 8px;font-size:.85rem}figcaption p{margin:4px 0 0}.t{font-family:ui-monospace,Menlo,monospace;color:#4A5F7A}' +
     '.muted{color:#4A5F7A}ul{padding-left:20px}@media print{body{padding:0}h2{break-after:avoid}a{color:inherit;text-decoration:none}}' +
     '</style></head><body><main>' +
     '<h1>' + esc(ship) + '</h1><p class="muted">Denetim raporu · ' + dates + '</p>' +
-    '<div class="sum"><div><b>' + ps.length + '</b>fotoğraf</div><div><b>' + cnt('kusur') + '</b>kusur</div><div><b>' + cnt('takip') + '</b>takip</div><div><b>' + cnt('ok') + '</b>uygun</div><div><b>' + miss.open + '</b>fotoğrafsız ekipman</div></div>' +
-    '<h2>Bulgular</h2>' + (findings.length ? '<table>' + findings.map(row).join('') + '</table>' : '<p class="muted">Kusur ya da takip işaretli fotoğraf yok.</p>') +
+    '<div class="sum"><div><b>' + ps.length + '</b>fotoğraf</div><div><b>' + cnt('kusur') + '</b>sorun</div><div><b>' + cnt('takip') + '</b>takip</div><div><b>' + miss.open + '</b>fotoğrafsız ekipman</div></div>' +
+    '<h2>Bulgular</h2>' + (findings.length ? '<table>' + findings.map(row).join('') + '</table>' : '<p class="muted">Sorun ya da takip işaretli fotoğraf yok.</p>') +
     (notesOnly.length ? '<h2>Diğer notlar</h2><table>' + notesOnly.map(row).join('') + '</table>' : '') +
     '<h2>Ekipmanlar</h2>' + areaKeys.map(a => {
       const g = groups.get(a);
@@ -819,18 +977,17 @@ function buildReport(ship, entries) {
       const open = g.items.filter(i => !i.na).map(i => esc(i.equip)), na = g.items.filter(i => i.na).map(i => esc(i.equip));
       return '<li><b>' + esc(g.area) + ':</b> ' + (open.join(', ') || '—') + (na.length ? ' <span class="muted">(ilgisiz: ' + na.join(', ') + ')</span>' : '') + '</li>';
     }).join('') + '</ul>' : '<p class="muted">Listedeki tüm ekipmanların fotoğrafı var.</p>') +
-    '<p class="muted" style="margin-top:32px">Denetim Kamerası ile hazırlandı · ' + fmtDate(Date.now()) + ' ' + fmtTime(Date.now()) + '</p>' +
+    '<p class="muted" style="margin-top:32px">Denetim Kamerası ile hazırlandı · ' + fmtDate(Date.now()) + ' ' + fmtTime(Date.now()) + '<br>Created By Bahattin KIĞILCIM</p>' +
     '</main></body></html>';
 }
 
 /* ---------- export ---------- */
 async function exportShip(ship) {
   const list = photos.filter(p => p.ship === ship).sort((a, b) => a.equip.localeCompare(b.equip, 'tr') || a.ts - b.ts);
-  // number per equipment folder
-  const seq = new Map();
+  const taken = new Map();
+  const takenIn = d => { if (!taken.has(d)) taken.set(d, new Set()); return taken.get(d); };
   const entries = list.map(p => {
-    const n = (seq.get(p.equip) || 0) + 1; seq.set(p.equip, n);
-    const fname = String(n).padStart(3, '0') + '_' + safeName(p.area || 'Genel') + '_' + fmtStamp(p.ts) + (p.status ? '_' + ST[p.status].f : '') + '.' + (p.ext || 'jpg');
+    const fname = uniqueName(baseName(p), p.ext || 'jpg', takenIn(safeName(p.equip)));
     const rel = safeName(p.equip) + '/' + fname;
     return { p, rel, path: safeName(ship) + '/' + rel };
   });
@@ -838,6 +995,9 @@ async function exportShip(ship) {
     { path: safeName(ship) + '/rapor.html', blob: new Blob([buildReport(ship, entries)], { type: 'text/html' }), size: 0 },
     { path: safeName(ship) + '/notlar.csv', blob: new Blob(['﻿' + buildCsv(entries)], { type: 'text/csv' }), size: 0 }
   ];
+  for (const e of entries.filter(e => e.p.status === 'kusur')) {
+    extras.push({ path: safeName(ship) + '/' + JOBS + '/' + uniqueName(baseName(e.p), e.p.ext || 'jpg', takenIn(JOBS)), blob: e.p.blob, size: 0 });
+  }
   // split into parts
   const parts = []; let cur = [], curSize = 0;
   for (const e of entries) {
@@ -901,7 +1061,7 @@ function openViewer(id) {
     stBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === status)));
   } }, ST[k].l));
   stBtns.forEach((b, i) => { b.dataset.k = Object.keys(ST)[i]; });
-  const note = h('textarea', { id: 'noteInput', placeholder: 'Not yaz ya da klavyedeki mikrofonla söyle. Örn. Egzoz manifoldunda kaçak, conta değişmeli.', enterkeyhint: 'done' });
+  const note = h('textarea', { id: 'noteInput', placeholder: 'Açıklama yaz ya da klavyedeki mikrofonla söyle. Sorun seçiliyse dosya adı bu olur. Örn. Egzoz manifoldunda kaçak', enterkeyhint: 'done' });
   note.value = p.note || '';
   const sel = h('select', { id: 'moveSel', 'aria-label': 'Taşınacak ekipman' });
   for (const a of state.areas) {
@@ -927,14 +1087,15 @@ function openViewer(id) {
   const draw = async () => { const c = viewerCommit; viewerCommit = null; if (c) await c(); closeViewer(); openAnnotator(p); };
   const undraw = p.orig ? confirmBtn('Çizimi kaldır', 'Emin misin? Tekrar dokun', async () => {
     const c = viewerCommit; viewerCommit = null; if (c) await c();
-    const prev = { blob: p.blob, thumb: p.thumb, orig: p.orig };
-    p.blob = p.orig; delete p.orig; p.thumb = (await makeThumb(p.blob)) || p.thumb;
+    const prev = { blob: p.blob, thumb: p.thumb, orig: p.orig, rev: p.rev, ext: p.ext };
+    p.blob = p.orig; delete p.orig; p.rev = (p.rev || 0) + 1; if (p.origExt) p.ext = p.origExt; p.thumb = (await makeThumb(p.blob)) || p.thumb;
     try { await putPhoto(p); } catch (e) { Object.assign(p, prev); setStatus('Kaydedilemedi.', true); return; }
     dropUrl(p.id); renderAll(); openViewer(p.id); setStatus('Çizim kaldırıldı.');
   }) : null;
   const del = confirmBtn('Sil', 'Silinsin mi? Tekrar dokun', async () => {
     try { await delPhotos([p.id]); } catch (e) { setStatus('Silinemedi.', true); return; }
     photos = photos.filter(x => x.id !== p.id); dropUrl(p.id);
+    if (folder && folder.man[p.id]) { folder.gone.push(...folder.man[p.id].files); delete folder.man[p.id]; saveFolder(); scheduleSync(); }
     if (lastShotId === p.id) { lastShotId = null; $('camNote').hidden = true; }
     closeViewer(); renderAll(); setStatus('Fotoğraf silindi.');
   });
@@ -944,7 +1105,7 @@ function openViewer(id) {
     h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: draw, style: 'flex:1' }, '✎ Üzerine çiz / işaretle'), undraw),
     h('span', { class: 'hint' }, 'Durum'),
     h('div', { class: 'st-row' }, ...stBtns),
-    h('label', { class: 'hint', for: 'noteInput' }, 'Not'),
+    h('label', { class: 'hint', for: 'noteInput' }, 'Açıklama'),
     note,
     h('label', { class: 'hint', for: 'moveSel' }, 'Yanlış klasördeyse başka ekipmana taşı'),
     sel,
@@ -983,7 +1144,7 @@ function drawShape(ctx, s, w, hgt) {
 async function openAnnotator(p) {
   const base = p.orig || p.blob;
   let bmp;
-  try { bmp = await createImageBitmap(base); } catch (e) { setStatus('Bu fotoğrafa çizilemiyor.', true); openViewer(p.id); return; }
+  try { bmp = await createImageBitmap(base, p.native && base.size > 15e6 ? { resizeWidth: 4096, resizeQuality: 'high' } : {}); } catch (e) { setStatus('Bu fotoğrafa çizilemiyor.', true); openViewer(p.id); return; }
   let tool = 'circle', color = '#FF2D2D', cur = null;
   const shapes = [];
   const cv = h('canvas', { 'aria-label': 'Çizim alanı' });
@@ -1027,8 +1188,9 @@ async function openAnnotator(p) {
       for (const s of shapes) drawShape(x, s, c.width, c.height);
       const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
       if (!blob) throw new Error('blob');
-      const prev = { blob: p.blob, thumb: p.thumb, orig: p.orig };
-      p.orig = base; p.blob = blob; p.thumb = (await makeThumb(blob)) || p.thumb;
+      const prev = { blob: p.blob, thumb: p.thumb, orig: p.orig, rev: p.rev, ext: p.ext };
+      if (!p.orig) p.origExt = p.ext;
+      p.orig = base; p.blob = blob; p.ext = 'jpg'; p.rev = (p.rev || 0) + 1; p.thumb = (await makeThumb(blob)) || p.thumb;
       try { await putPhoto(p); } catch (e) { Object.assign(p, prev); throw e; }
       dropUrl(p.id); close(); renderAll(); openViewer(p.id); setStatus('İşaretleme kaydedildi.');
     } catch (e) {
@@ -1122,14 +1284,102 @@ function renderCam() {
   const sel = $('camEquips').querySelector('[aria-pressed="true"]');
   if (sel) sel.scrollIntoView({ inline: 'center', block: 'nearest' });
   $('shutter').disabled = !state.equip;
+  $('camNative').disabled = !state.equip;
   const here = state.equip ? countFor(p => p.area === state.area && p.equip === state.equip) : 0;
   $('camCount').replaceChildren(h('b', null, String(here)), 'bu klasörde');
 }
 function camMsg(t) { $('camMsg').textContent = t; }
 
+let armed = '', lensId = '';
+function setArmed(k) {
+  armed = k;
+  document.querySelectorAll('.cam-tag').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+}
+document.querySelectorAll('.cam-tag').forEach(b => b.addEventListener('click', () => {
+  setArmed(armed === b.dataset.k ? '' : b.dataset.k);
+  camMsg(armed === 'kusur' ? 'Sorun seçili: çek, sonra açıklamasını yaz' : armed === 'takip' ? 'Takip seçili: sıradaki fotoğraf Takip olarak kaydedilir' : 'Dokun: tek kare · Basılı tut: seri çekim');
+}));
+function askNote(p) {
+  burstStop();
+  const note = h('textarea', { id: 'quickNote', placeholder: 'Örn. Egzoz manifoldunda kaçak', enterkeyhint: 'done' });
+  note.value = p.note || '';
+  const commit = async () => {
+    const nv = note.value.trim(); if (nv === (p.note || '')) return;
+    p.note = nv;
+    try { await putPhoto(p); } catch (e) { setStatus('Kaydedilemedi.', true); return; }
+    renderAll();
+  };
+  if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+  viewerUrl = URL.createObjectURL(p.thumb || p.blob);
+  const card = h('div', { class: 'viewer-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Sorun açıklaması' },
+    h('img', { src: viewerUrl, alt: '', style: 'max-height:22vh' }),
+    h('label', { for: 'quickNote' }, h('b', null, 'Sorun nedir?')),
+    h('span', { class: 'hint' }, 'Fotoğrafın adı bu olacak, bir kopyası da İş Listesi’ne gidecek.'),
+    note,
+    h('button', { class: 'btn primary', type: 'button', onclick: dismissViewer }, 'Kaydet'));
+  viewerCommit = commit;
+  const v = $('viewer'); v.replaceChildren(card); v.hidden = false;
+  note.focus();
+}
+
+async function setupLenses() {
+  const box = $('camLens'); box.replaceChildren();
+  const track = camTrack; if (!track) return;
+  let cams = [];
+  try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && !/front|user|ön/i.test(d.label)); } catch (e) {}
+  if (track !== camTrack) return;
+  let caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) {}
+  const kids = [];
+  if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+    const z = caps.zoom;
+    const steps = [...new Set([z.min, 1, 2, 3, 5, 10].filter(v => v >= z.min && v <= z.max))];
+    let now = 1; try { now = track.getSettings().zoom || 1; } catch (e) {}
+    const btns = steps.map(v => {
+      const b = h('button', { class: 'cam-btn', type: 'button', 'aria-pressed': String(Math.abs(v - now) < .05) }, (Math.round(v * 10) / 10) + '×');
+      b.addEventListener('click', async () => {
+        try { await track.applyConstraints({ advanced: [{ zoom: v }] }); btns.forEach(x => x.setAttribute('aria-pressed', String(x === b))); } catch (e) {}
+      });
+      return b;
+    });
+    kids.push(...btns);
+  }
+  if (cams.length > 1) {
+    const curId = (track.getSettings && track.getSettings().deviceId) || lensId;
+    const i = Math.max(0, cams.findIndex(c => c.deviceId === curId));
+    kids.push(h('button', { class: 'cam-btn', type: 'button', onclick: async () => {
+      lensId = cams[(i + 1) % cams.length].deviceId;
+      stopStream();
+      try { await startStream(); } catch (e) { lensId = ''; try { await startStream(); } catch (x) { camMsg('Kamera açılamadı.'); } }
+    } }, 'Lens ' + (i + 1) + '/' + cams.length));
+  }
+  box.replaceChildren(...kids);
+}
+
+$('camNative').addEventListener('click', () => { if (state.equip) $('nativeInput').click(); });
+$('nativeInput').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || !state.ship || !state.equip) return;
+  const tag = { ship: state.ship, area: state.area, equip: state.equip, ts: Date.now() };
+  const status = armed; setArmed('');
+  saveChain = saveChain.then(async () => {
+    try {
+      camMsg('Kaydediliyor…');
+      // copy the bytes now: the camera app's temporary file may disappear later
+      const blob = new Blob([await f.arrayBuffer()], { type: f.type || 'image/jpeg' });
+      const p = Object.assign({ id: newId(), added: Date.now(), name: f.name, ext: extOf(f.name), native: true, status, blob, thumb: await makeThumb(blob) }, tag);
+      await putPhoto(p); photos.push(p); camShots++;
+      lastShotId = p.id; $('camNote').hidden = false;
+      camMsg('Kaydedildi · ' + mb(blob.size));
+      if (status === 'kusur') askNote(p);
+    } catch (err) {
+      camMsg(err && err.name === 'QuotaExceededError' ? 'Telefonda yer kalmadı.' : 'Fotoğraf kaydedilemedi.');
+    } finally { renderCam(); }
+  });
+});
+
 async function startStream() {
   camStream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: { ideal: 'environment' }, width: { ideal: 4096 }, height: { ideal: 3072 } }, audio: false
+    video: Object.assign(lensId ? { deviceId: { exact: lensId } } : { facingMode: { ideal: 'environment' } }, { width: { ideal: 4096 }, height: { ideal: 3072 } }), audio: false
   });
   camTrack = camStream.getVideoTracks()[0];
   const v = $('camVideo'); v.srcObject = camStream;
@@ -1137,6 +1387,7 @@ async function startStream() {
   torchOn = false; $('camTorch').setAttribute('aria-pressed', 'false');
   let caps = {}; try { caps = camTrack.getCapabilities ? camTrack.getCapabilities() : {}; } catch (e) {}
   $('camTorch').hidden = !caps.torch;
+  setupLenses();
   try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
 }
 function stopStream() {
@@ -1167,6 +1418,7 @@ function shoot() {
   const v = $('camVideo');
   if (!state.equip || !camStream || !v.videoWidth) return;
   const tag = { ship: state.ship, area: state.area, equip: state.equip, ts: Date.now() };
+  const status = armed; if (status) setArmed('');
   const vw = v.videoWidth, vh = v.videoHeight;
   const scale = state.size === 'orig' ? 1 : Math.min(1, 2048 / Math.max(vw, vh));
   const c = document.createElement('canvas'); c.width = Math.round(vw * scale); c.height = Math.round(vh * scale);
@@ -1184,14 +1436,16 @@ function shoot() {
       t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
       const thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', 0.7));
       c.width = c.height = 0;
-      const p = Object.assign({ id: newId(), added: Date.now(), name: 'kamera.jpg', ext: 'jpg', blob, thumb }, tag);
+      const p = Object.assign({ id: newId(), added: Date.now(), name: 'kamera.jpg', ext: 'jpg', status, blob, thumb }, tag);
       await putPhoto(p); photos.push(p);
+      if (status === 'kusur') askNote(p);
+      if (status) camMsg(ST[status].l + ' olarak kaydedildi');
       lastShotId = p.id; $('camNote').hidden = false;
       const last = $('camLast'); const old = last.dataset.url;
       const u = URL.createObjectURL(thumb); last.src = u; last.dataset.url = u; last.hidden = false;
       if (old) URL.revokeObjectURL(old);
     } catch (e) {
-      camMsg(e && e.name === 'QuotaExceededError' ? 'Telefonda yer kalmadı. Gemiyi ZIP indirip sil.' : 'Bir fotoğraf kaydedilemedi.');
+      camMsg(e && e.name === 'QuotaExceededError' ? 'Telefonda yer kalmadı.' : 'Bir fotoğraf kaydedilemedi.');
     } finally { pending--; renderCam(); }
   });
 }
@@ -1199,7 +1453,8 @@ function shoot() {
 let burstTimer = null, burstStart = null;
 function burstStop() { clearTimeout(burstStart); clearInterval(burstTimer); burstStart = burstTimer = null; $('shutter').classList.remove('burst'); }
 $('shutter').addEventListener('pointerdown', e => {
-  e.preventDefault(); shoot();
+  e.preventDefault(); const single = !!armed; shoot();
+  if (single) return;
   burstStart = setTimeout(() => { $('shutter').classList.add('burst'); burstTimer = setInterval(() => { if (pending < 6) shoot(); }, 330); }, 450);
 });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('shutter').addEventListener(ev, burstStop));
@@ -1231,7 +1486,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 renderAll();
-loadAll().then(renderAll);
+loadAll().then(() => { renderAll(); loadFolder(); });
 })();
 </script>
 </body>
