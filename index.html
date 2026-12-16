@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#0D2340">
+<meta name="theme-color" content="#0B1B33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -240,6 +240,100 @@ details.ship > summary .ship-name { flex: 1 1 100%; }
 .ann .cam-chip { min-height: 44px; }
 .ann .swatch { width: 44px; padding: 0; border: 3px solid transparent; }
 .ann .swatch[aria-pressed="true"] { border-color: #fff; }
+
+/* ---------- Görünüm: lacivert ve pirinç ---------- */
+:root {
+  --bg: #F3F1EC; --surface: #FFFFFF; --fg: #0B1B33; --muted: #5D6878; --line: #E3DED3;
+  --accent: #0B1B33; --accent-fg: #F4E3B8; --chip-on-bg: #0B1B33; --chip-on-fg: #F4E3B8;
+  --gold: #A07D32; --gold-hi: #D9B86C;
+  --shadow: 0 -10px 30px rgba(11,27,51,.10); --lift: 0 1px 2px rgba(11,27,51,.04), 0 10px 28px rgba(11,27,51,.07);
+  --cam-on: #D9B86C; --cam-on-fg: #0B1B33; --cam-glass: rgba(6,14,28,.68);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #060E1C; --surface: #0E1C33; --fg: #F1ECE0; --muted: #98A4B8; --line: #213452;
+    --accent: #D9B86C; --accent-fg: #0B1525; --chip-on-bg: #D9B86C; --chip-on-fg: #0B1525; --gold: #D9B86C;
+    --shadow: 0 -10px 30px rgba(0,0,0,.5); --lift: 0 10px 28px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #060E1C; --surface: #0E1C33; --fg: #F1ECE0; --muted: #98A4B8; --line: #213452;
+  --accent: #D9B86C; --accent-fg: #0B1525; --chip-on-bg: #D9B86C; --chip-on-fg: #0B1525; --gold: #D9B86C;
+  --shadow: 0 -10px 30px rgba(0,0,0,.5); --lift: 0 10px 28px rgba(0,0,0,.35);
+}
+.wrap { gap: 16px; }
+header.top {
+  position: relative; overflow: hidden; display: grid; gap: 14px; padding: 22px 20px 18px; border-radius: 22px; color: #F4EFE3;
+  background: radial-gradient(120% 140% at 100% 0%, #1D3A66 0%, #0B1B33 55%, #07111F 100%);
+  border: 1px solid rgba(217,184,108,.35); box-shadow: var(--lift);
+}
+header.top::after {
+  content: "⚓\FE0E"; position: absolute; right: -8px; top: -22px; font-size: 150px; line-height: 1; color: #D9B86C; opacity: .09; pointer-events: none;
+}
+header.top h1 { font-size: 1.6rem; letter-spacing: .01em; }
+header.top h1::after { content: ""; display: block; width: 42px; height: 2px; margin-top: 10px; border-radius: 2px; background: var(--gold-hi); }
+header.top .sub { color: #B9C4D6; margin-top: 10px; }
+header.top .storage { color: #D9B86C; border-top: 1px solid rgba(255,255,255,.10); padding-top: 12px; }
+header.top .offline-ok { color: #8FD5B0; }
+section.step { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; gap: 14px; box-shadow: var(--lift); }
+.step-head { align-items: center; }
+.step-no { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--gold); color: var(--gold); letter-spacing: 0; }
+h2 { font-size: .84rem; letter-spacing: .14em; }
+.chip { border-radius: 999px; border-width: 1px; background: var(--bg); padding: 10px 16px; font-size: .92rem; }
+.chip[aria-pressed="true"] { box-shadow: 0 4px 12px rgba(11,27,51,.20); }
+.chip.add { background: transparent; }
+input[type="text"], select, textarea { border-radius: 14px; border-width: 1px; background: var(--bg); }
+.btn { border-radius: 14px; border-width: 1px; border-color: var(--line); letter-spacing: .01em; }
+.btn.primary { border-color: rgba(217,184,108,.55); box-shadow: 0 6px 16px rgba(11,27,51,.18); }
+.btn.danger { border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+.btn:active, .chip:active { transform: scale(.98); }
+.panel, details.ship, .empty, .part { border-radius: 16px; border-width: 1px; }
+section.step .panel { background: transparent; border: 0; padding: 0; }
+#syncPanel.panel { background: var(--bg); border: 1px solid var(--line); padding: 14px; }
+details.ship { background: var(--bg); }
+.thumb, .more { border-radius: 12px; }
+.badge { border-radius: 999px; padding: 2px 8px; }
+.banner { border-radius: 14px; }
+.bar { background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--line); border-radius: 24px 24px 0 0; }
+.bar-btns .btn { border-radius: 18px; font-size: 1rem; }
+.viewer-card { border-radius: 22px; border: 1px solid var(--line); }
+.viewer-card img { border-radius: 14px; }
+.credit { letter-spacing: .16em; text-transform: none; font-size: .72rem; padding: 6px 0; color: var(--gold); }
+.shutter { border-color: #D9B86C; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 6px 20px rgba(0,0,0,.45); }
+.cam-btn, .cam-chip, .cam-tag { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.cam-native { border: 1px solid rgba(217,184,108,.45); }
+
+/* ---------- Sade çerçeve, deniz mavisi ---------- */
+:root { --c: #1D5FC4; --c-rgb: 29,95,196; --edge: #D9DEE7;
+  --bg: #F1F4F8; --line: #E0E5ED; --cam-on: #5AA2FF; --cam-on-fg: #04132B; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --c: #5AA2FF; --c-rgb: 90,162,255; --edge: #243A5C; --bg: #060E1C; --line: #213452; }
+}
+:root[data-theme="dark"] { --c: #5AA2FF; --c-rgb: 90,162,255; --edge: #243A5C; --bg: #060E1C; --line: #213452; }
+:root:root:root { --gold: var(--c); --gold-hi: var(--c); --accent: var(--c); --chip-on-bg: var(--c); }
+header.top { border-color: rgba(90,162,255,.4); }
+header.top::after, header.top .storage { color: #5AA2FF; }
+header.top h1::after { background: #5AA2FF; }
+header.top, section.step { border-radius: 14px; }
+section.step { box-shadow: none; }
+#areaChips, #equipChips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#areaChips .row, #equipChips .row { grid-column: 1 / -1; }
+#areaChips .chip, #equipChips .chip { border-radius: 10px; background: transparent; border: 1px solid var(--edge); justify-content: space-between; min-height: 50px; min-width: 0; text-align: left; box-shadow: none; overflow-wrap: anywhere; }
+#areaChips .chip:not(.add)::after, #equipChips .chip:not(.add)::after { content: "›"; color: var(--muted); font-size: 1.3rem; line-height: 1; }
+#areaChips.editing .chip:not(.add)::after, #equipChips.editing .chip:not(.add)::after { content: none; }
+#areaChips.editing .chip:not(.add), #equipChips.editing .chip:not(.add) { border-color: var(--danger); }
+#shipChips .chip { border-radius: 10px; }
+#areaChips .chip[aria-pressed="true"], #equipChips .chip[aria-pressed="true"], #shipChips .chip[aria-pressed="true"] { background: rgba(var(--c-rgb),.12); color: var(--c); border-color: var(--c); box-shadow: inset 3px 0 0 var(--c); }
+#areaChips .chip[aria-pressed="true"]::after, #equipChips .chip[aria-pressed="true"]::after { content: "✓"; color: var(--c); font-size: 1rem; }
+.btn, .bar-btns .btn { border-radius: 10px; }
+.btn.primary { background: transparent; color: var(--c); border: 1.5px solid var(--c); box-shadow: 0 0 18px rgba(var(--c-rgb),.22); }
+input[type="text"], select, textarea { border-radius: 10px; }
+.bar { border-radius: 14px 14px 0 0; }
+.credit { color: var(--c); }
+.cam-btn, .cam-chip, .cam-tag { border-radius: 10px; }
+.cam-areas .cam-chip[aria-pressed="true"], .cam-equips .cam-chip[aria-pressed="true"] { background: rgba(90,162,255,.22); color: #BFDBFF; box-shadow: inset 0 0 0 1.5px #5AA2FF; }
+.shutter { border-color: #5AA2FF; }
+.cam-native { border: 1px solid #5AA2FF; color: #BFDBFF; }
 </style>
 </head>
 <body>

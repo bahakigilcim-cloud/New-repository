@@ -1,5 +1,5 @@
 // Denetim Kamerası — çevrimdışı önbellek. Uygulamayı güncellediğinde VERSION'ı artır.
-const VERSION = 'denetim-v4';
+const VERSION = 'denetim-v6';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
